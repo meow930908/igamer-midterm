@@ -1,0 +1,15 @@
+from django.contrib import admin
+from django.urls import path
+from games import views
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', views.home, name='home'),
+    path('games/<int:pk>/', views.detail, name='detail'),
+    path('games/<int:pk>/play/', views.play, name='play'),
+    path('games/<int:pk>/frame/', views.game_frame, name='frame'),
+    path('api/games/', views.api_games, name='api_games'),
+    path('api/games/<int:pk>/access/', views.api_access, name='api_access'),
+    path('api/auth/register/', views.api_register, name='api_register'),
+    path('api/auth/login/', views.api_login, name='api_login'),
+    path('api/auth/logout/', views.api_logout, name='api_logout'),
+]

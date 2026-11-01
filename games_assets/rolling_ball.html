@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>翻滾小球 HTML5</title>
+<style>
+  body { margin: 0; background: #0b0f19; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+  canvas { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border: 2px solid #38bdf8; border-radius: 12px; box-shadow: 0 0 25px rgba(56,189,248,0.25); }
+  .hud { position: absolute; top: 16px; display: flex; gap: 30px; font-size: 18px; font-weight: bold; color: #38bdf8; }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div>分數：<span id="score">0</span></div>
+    <div style="color:#9ca3af; font-size:14px; font-weight:normal;">操作：[A][D] 或 [←][→] 左右閃避紅色炸藥塊 ｜ [空白鍵] 重新開始</div>
+  </div>
+  <canvas id="gameCanvas" width="700" height="420"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+
+let ball = { x: 350, y: 360, r: 18, speed: 6, dx: 0 };
+let obstacles = [];
+let score = 0;
+let gameOver = false;
+let frame = 0;
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') ball.dx = -ball.speed;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') ball.dx = ball.speed;
+  if (e.code === 'Space' && gameOver) resetGame();
+});
+window.addEventListener('keyup', e => {
+  if (['ArrowLeft','ArrowRight','a','A','d','D'].includes(e.key)) ball.dx = 0;
+});
+
+function resetGame() {
+  ball.x = 350; obstacles = []; score = 0; frame = 0; gameOver = false;
+  scoreEl.textContent = score;
+  loop();
+}
+
+function loop() {
+  if (gameOver) {
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#f87171';
+    ctx.font = 'bold 32px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('💥 撞上障礙物！遊戲結束', canvas.width / 2, canvas.height / 2 - 10);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('請按 [空白鍵 Space] 重新挑戰', canvas.width / 2, canvas.height / 2 + 30);
+    return;
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 繪製跑道格線
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+  for (let i = 100; i < canvas.width; i += 100) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+  }
+
+  // 更新並繪製玩家小球
+  ball.x = Math.max(ball.r, Math.min(canvas.width - ball.r, ball.x + ball.dx));
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fillStyle = '#22c55e';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#86efac';
+  ctx.stroke();
+
+  // 產生障礙物
+  if (frame % 40 === 0) {
+    const w = 60 + Math.random() * 70;
+    obstacles.push({ x: Math.random() * (canvas.width - w), y: -30, w, h: 24, speed: 3.5 + score * 0.08 });
+  }
+
+  // 更新障礙物與碰撞偵測
+  obstacles.forEach(ob => {
+    ob.y += ob.speed;
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+
+    if (ball.x + ball.r > ob.x && ball.x - ball.r < ob.x + ob.w &&
+        ball.y + ball.r > ob.y && ball.y - ball.r < ob.y + ob.h) {
+      gameOver = true;
+    }
+  });
+
+  obstacles = obstacles.filter(ob => {
+    if (ob.y > canvas.height) { score += 10; scoreEl.textContent = score; return false; }
+    return true;
+  });
+
+  frame++;
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

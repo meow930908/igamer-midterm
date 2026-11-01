@@ -1,0 +1,258 @@
+:root {
+  --bg-dark: #0f141c;
+  --bg-surface: #18202c;
+  --bg-card: #1f2937;
+  --primary: #38bdf8;
+  --primary-hover: #0284c7;
+  --text-main: #f3f4f6;
+  --text-muted: #9ca3af;
+  --border-color: #374151;
+  --rating-6: #10b981;
+  --rating-12: #f59e0b;
+  --rating-18: #ef4444;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  line-height: 1.6;
+}
+.hidden { display: none !important; }
+
+/* 1. 頂部導覽列 */
+.topbar {
+  height: 70px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.brand-icon { font-size: 28px; }
+.brand h1 { font-size: 20px; color: var(--primary); line-height: 1.1; }
+.brand small { font-size: 12px; color: var(--text-muted); }
+
+/* 2. 優化搜尋欄與即時聯想下拉清單 */
+.search-container { position: relative; width: 460px; }
+.search-box {
+  display: flex;
+  align-items: center;
+  background: var(--bg-dark);
+  border: 1.5px solid var(--border-color);
+  border-radius: 999px;
+  padding: 8px 18px;
+  transition: border-color 0.2s;
+}
+.search-box:focus-within { border-color: var(--primary); }
+.search-box input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  font-size: 14px;
+  margin-left: 10px;
+  outline: none;
+}
+.clear-btn, .close-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; }
+.search-dropdown {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  overflow: hidden;
+  z-index: 100;
+}
+.suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+}
+.suggestion-item:hover { background: rgba(56, 189, 248, 0.12); }
+
+/* 佈局與側邊欄 */
+.app-layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 70px); }
+.sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-color);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.nav-title { font-size: 12px; color: var(--text-muted); text-transform: uppercase; padding: 0 12px 10px; }
+.nav-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+  margin-bottom: 6px;
+  transition: all 0.2s;
+}
+.nav-item:hover, .nav-item.active {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--primary);
+  font-weight: 600;
+}
+.safety-card {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 13px;
+}
+.safety-card h4 { color: #34d399; margin-bottom: 6px; }
+
+/* 主內容與卡片網格 */
+.main-content { padding: 28px 36px; }
+.filter-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+.quick-tags { margin-top: 8px; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-muted); }
+.tag-chip {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--primary);
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.sort-box select {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
+.game-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+}
+.game-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.4); }
+.card-cover {
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  font-weight: bold;
+}
+.card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.rating-badge {
+  align-self: flex-end;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+.rate-6 { background: var(--rating-6); }
+.rate-12 { background: var(--rating-12); }
+.rate-18 { background: var(--rating-18); }
+
+/* 4. 遊戲詳情與視覺化操作說明 */
+.detail-container { background: var(--bg-surface); border-radius: 18px; padding: 28px; border: 1px solid var(--border-color); }
+.detail-hero { display: flex; gap: 28px; align-items: center; margin: 20px 0; }
+.detail-cover { width: 280px; height: 180px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; text-align: center; padding: 12px; }
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--bg-card);
+  padding: 16px;
+  border-radius: 12px;
+  margin: 20px 0;
+  text-align: center;
+  border: 1px solid var(--border-color);
+}
+.controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 16px; }
+.control-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.kbd-group { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 14px 0; }
+.kbd-row { display: flex; gap: 6px; }
+.kbd-key {
+  width: 44px;
+  height: 44px;
+  background: var(--bg-dark);
+  border: 2px solid var(--primary);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  box-shadow: 0 3px 0 var(--primary);
+}
+
+/* 按鈕與彈窗 */
+.btn-primary {
+  background: var(--primary);
+  color: #0f141c;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-primary:hover { background: var(--primary-hover); color: #fff; }
+.btn-outline {
+  background: transparent;
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  padding: 10px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.full-width { width: 100%; margin-top: 12px; }
+
+.modal-dialog {
+  margin: auto;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 0;
+  width: 440px;
+}
+.modal-dialog::backdrop { background: rgba(0, 0, 0, 0.75); }
+.modal-content { padding: 24px; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.tab-btn { padding: 8px; background: var(--bg-card); border: none; color: var(--text-muted); border-radius: 8px; cursor: pointer; }
+.tab-btn.active { background: var(--primary); color: #000; font-weight: bold; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 13px; margin-bottom: 6px; color: var(--text-muted); }
+.form-group input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-dark); color: #fff; }
+.rating-header { padding: 16px; border-radius: 12px; font-size: 20px; font-weight: bold; text-align: center; margin-bottom: 16px; color: #fff; }
+.age-verify-box { background: rgba(239, 68, 68, 0.12); border: 1px solid var(--rating-18); padding: 14px; border-radius: 10px; margin: 14px 0; }
+.age-verify-box input { width: 100%; padding: 8px; margin-top: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-dark); color: #fff; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+.error-text { color: #f87171; display: block; margin-top: 6px; }
+.feedback-msg { font-size: 13px; margin-top: 6px; }

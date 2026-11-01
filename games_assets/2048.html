@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #faf8ef;
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+}
+
+.container {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+/* 優化：使用 vmin 讓棋盤在主網站的 iframe (高500px) 與全螢幕模式下皆完美置中不裁切 */
+.board {
+    width: min(78vmin, 460px);
+    height: min(78vmin, 460px);
+    background: #bbada0;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 10px;
+    padding: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+}
+
+.tile {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #cdc1b4;
+    border-radius: 6px;
+    font-weight: bold;
+    user-select: none;
+    transition: .15s;
+}
+
+.tile.pop {
+    animation: pop .18s ease;
+}
+
+@keyframes pop {
+    0% { transform: scale(0.4); }
+    70% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+}
+
+.left-panel {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    color: #776e65;
+    font-weight: bold;
+    font-size: 20px;
+    line-height: 1.6;
+    background: #eee4da;
+    padding: 10px 16px;
+    border-radius: 10px;
+}
+
+.dpad {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    display: grid;
+    grid-template-columns: 60px 60px 60px;
+    grid-template-rows: 60px 60px;
+    gap: 8px;
+}
+
+.keybtn {
+    border: none;
+    border-radius: 12px;
+    background: #d6cdc4;
+    color: #776e65;
+    font-size: 32px;
+    cursor: pointer;
+    transition: .15s;
+}
+
+.keybtn.active {
+    background: #ff9800;
+    color: white;
+}
+
+.up { grid-column: 2; }
+.left { grid-column: 1; grid-row: 2; }
+.down { grid-column: 2; grid-row: 2; }
+.right { grid-column: 3; grid-row: 2; }
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.overlay.show {
+    display: flex;
+}
+
+.dialog {
+    text-align: center;
+    color: white;
+}
+
+.dialog h1 { font-size: 48px; }
+.dialog p { margin-top: 15px; font-size: 28px; }
+
+#gameOverRestart {
+    margin-top: 20px;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 8px;
+    background: #ff9800;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+#gameOverRestart:hover {
+    background: #f57c00;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <div id="board" class="board"></div>
+
+    <div class="left-panel">
+        <div>分數：<span id="score">0</span></div>
+        <div>最高分：<span id="bestScore">0</span></div>
+    </div>
+
+    <div class="dpad">
+        <button class="keybtn up" data-dir="up">▲</button>
+        <button class="keybtn left" data-dir="left">◀</button>
+        <button class="keybtn down" data-dir="down">▼</button>
+        <button class="keybtn right" data-dir="right">▶</button>
+    </div>
+</div>
+
+<div id="overlay" class="overlay">
+    <div class="dialog">
+        <h1>Game Over</h1>
+        <p>分數：<span id="finalScore">0</span></p>
+        <button id="gameOverRestart">重新開始</button>
+    </div>
+</div>
+
+<script>
+const SIZE = 4;
+let board = [];
+
+const boardEl = document.getElementById("board");
+const scoreEl = document.getElementById("score");
+const bestScoreEl = document.getElementById("bestScore");
+const overlayEl = document.getElementById("overlay");
+const finalScoreEl = document.getElementById("finalScore");
+
+// 將最高紀錄改為儲存「達到的最大數字」
+let maxTileEver = Number(localStorage.getItem("maxTile2048_custom")) || 0;
+bestScoreEl.textContent = maxTileEver;
+
+function createEmptyBoard() {
+    board = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+}
+
+function randomTile() {
+    const empty = [];
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            if (board[r][c] === 0) empty.push({ r, c });
+        }
+    }
+    if (empty.length === 0) return null;
+    const spot = empty[Math.floor(Math.random() * empty.length)];
+    board[spot.r][spot.c] = Math.random() < 0.9 ? 2 : 4;
+    return spot;
+}
+
+function getTileColor(value) {
+    if (value === 0) return "#cdc1b4";
+    const level = Math.log2(value);
+    const hue = (40 - level * 8 + 360) % 360;
+    const saturation = Math.min(90, 60 + level);
+    const lightness = Math.max(28, 85 - level * 3);
+    return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+}
+
+function getFontSize(value) {
+    const len = String(value).length;
+    if (len <= 2) return 40;
+    if (len === 3) return 34;
+    if (len === 4) return 28;
+    if (len === 5) return 24;
+    return 18;
+}
+
+// 計算當前總分（僅供畫面顯示參考）
+function calculateScore() {
+    let total = 0;
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            total += board[r][c];
+        }
+    }
+    return total;
+}
+
+// 找出盤面上的最大數字方塊
+function getMaxTile() {
+    let maxVal = 0;
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            if (board[r][c] > maxVal) {
+                maxVal = board[r][c];
+            }
+        }
+    }
+    return maxVal;
+}
+
+function updateScore() {
+    scoreEl.textContent = calculateScore();
+
+    // 更新已達到的最大數字作為最高紀錄
+    const currentMax = getMaxTile();
+    if (currentMax > maxTileEver) {
+        maxTileEver = currentMax;
+        localStorage.setItem("maxTile2048_custom", maxTileEver);
+    }
+    bestScoreEl.textContent = maxTileEver;
+}
+
+function drawBoard(newTile = null) {
+    boardEl.innerHTML = "";
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            const value = board[r][c];
+            const tile = document.createElement("div");
+            tile.className = "tile";
+            tile.style.background = getTileColor(value);
+            tile.style.fontSize = getFontSize(value || 2) + "px";
+
+            if (value !== 0) {
+                tile.textContent = value;
+                tile.style.color = value <= 4 ? "#776e65" : "#f9f6f2";
+            }
+            if (newTile && newTile.r === r && newTile.c === c) {
+                tile.classList.add("pop");
+            }
+            boardEl.appendChild(tile);
+        }
+    }
+    updateScore();
+}
+
+function arraysEqual(a, b) {
+    for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+    }
+    return true;
+}
+
+function reverseArray(arr) {
+    return [...arr].reverse();
+}
+
+function compress(line) {
+    const numbers = line.filter(v => v !== 0);
+    const result = [];
+    let i = 0;
+    while (i < numbers.length) {
+        if (i < numbers.length - 1 && numbers[i] === numbers[i + 1]) {
+            result.push(numbers[i] * 2);
+            i += 2;
+        } else {
+            result.push(numbers[i]);
+            i++;
+        }
+    }
+    while (result.length < SIZE) result.push(0);
+    return result;
+}
+
+function moveLeft() {
+    let moved = false;
+    for (let r = 0; r < SIZE; r++) {
+        const original = [...board[r]];
+        const merged = compress(board[r]);
+        board[r] = merged;
+        if (!arraysEqual(original, merged)) moved = true;
+    }
+    return moved;
+}
+
+function moveRight() {
+    let moved = false;
+    for (let r = 0; r < SIZE; r++) {
+        const original = [...board[r]];
+        let row = reverseArray(board[r]);
+        row = compress(row);
+        row = reverseArray(row);
+        board[r] = row;
+        if (!arraysEqual(original, row)) moved = true;
+    }
+    return moved;
+}
+
+function moveUp() {
+    let moved = false;
+    for (let c = 0; c < SIZE; c++) {
+        const original = [];
+        for (let r = 0; r < SIZE; r++) original.push(board[r][c]);
+        const merged = compress(original);
+        for (let r = 0; r < SIZE; r++) board[r][c] = merged[r];
+        if (!arraysEqual(original, merged)) moved = true;
+    }
+    return moved;
+}
+
+function moveDown() {
+    let moved = false;
+    for (let c = 0; c < SIZE; c++) {
+        const original = [];
+        for (let r = 0; r < SIZE; r++) original.push(board[r][c]);
+        let merged = reverseArray(original);
+        merged = compress(merged);
+        merged = reverseArray(merged);
+        for (let r = 0; r < SIZE; r++) board[r][c] = merged[r];
+        if (!arraysEqual(original, merged)) moved = true;
+    }
+    return moved;
+}
+
+function canMove() {
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            if (board[r][c] === 0) return true;
+            if (c < SIZE - 1 && board[r][c] === board[r][c + 1]) return true;
+            if (r < SIZE - 1 && board[r][c] === board[r + 1][c]) return true;
+        }
+    }
+    return false;
+}
+
+// 檢查是否達到了 2048 勝利條件
+function checkWin() {
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            if (board[r][c] >= 2048) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function showGameOver(isWin = false) {
+    const maxVal = getMaxTile();
+    finalScoreEl.textContent = `${maxVal} (得分: ${calculateScore()})`;
+    
+    const h1 = overlayEl.querySelector("h1");
+    if (isWin) {
+        h1.textContent = "You Win! (達成 2048)";
+        h1.style.color = "#34d399";
+    } else {
+        h1.textContent = "Game Over";
+        h1.style.color = "white";
+    }
+
+    overlayEl.classList.add("show");
+}
+
+function performMove(direction) {
+    let moved = false;
+    switch (direction) {
+        case "left": moved = moveLeft(); break;
+        case "right": moved = moveRight(); break;
+        case "up": moved = moveUp(); break;
+        case "down": moved = moveDown(); break;
+    }
+    if (!moved) return;
+
+    // 每次移動後檢查是否達成 2048 勝利
+    if (checkWin()) {
+        drawBoard();
+        showGameOver(true);
+        return;
+    }
+
+    const newTile = randomTile();
+    drawBoard(newTile);
+
+    // 檢查是否無路可走（輸掉遊戲）
+    if (!canMove()) {
+        showGameOver(false);
+    }
+}
+
+function flashButton(direction) {
+    const btn = document.querySelector(`[data-dir="${direction}"]`);
+    if (!btn) return;
+    btn.classList.add("active");
+    setTimeout(() => btn.classList.remove("active"), 150);
+}
+
+function move(direction) {
+    flashButton(direction);
+    performMove(direction);
+}
+
+document.addEventListener("keydown", e => {
+    const key = e.key.toLowerCase();
+    if (["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"].includes(key)) {
+        e.preventDefault();
+    }
+    if (key === "arrowleft" || key === "a") move("left");
+    else if (key === "arrowright" || key === "d") move("right");
+    else if (key === "arrowup" || key === "w") move("up");
+    else if (key === "arrowdown" || key === "s") move("down");
+});
+
+document.querySelectorAll(".keybtn").forEach(btn => {
+    btn.addEventListener("click", () => move(btn.dataset.dir));
+});
+
+let touchStartX = 0;
+let touchStartY = 0;
+
+boardEl.addEventListener("touchstart", e => {
+    const touch = e.changedTouches[0];
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+}, { passive: true });
+
+boardEl.addEventListener("touchend", e => {
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - touchStartX;
+    const dy = touch.clientY - touchStartY;
+    const threshold = 30;
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 0) move("right");
+        else move("left");
+    } else {
+        if (dy > 0) move("down");
+        else move("up");
+    }
+}, { passive: true });
+
+function startGame() {
+    createEmptyBoard();
+    overlayEl.classList.remove("show");
+    randomTile();
+    randomTile();
+    drawBoard();
+}
+
+document.getElementById("gameOverRestart").addEventListener("click", startGame);
+
+startGame();
+</script>
+</body>
+</html>

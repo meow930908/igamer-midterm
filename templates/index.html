@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>遊戲天堂 i-Gamer | Google Play Material Design 3 UI Redesign</title>
+  <link rel="stylesheet" href="{% static 'style.css' %}" />
+</head>
+<body>
+  <!-- 1. 頂部全域導覽列 (HTML5 header) -->
+  <header class="topbar">
+    <div class="brand" onclick="showHomeView()">
+      <span class="brand-icon">🎮</span>
+      <div>
+        <h1>遊戲天堂</h1>
+        <small>i-gamer.net (UI Redesign)</small>
+      </div>
+    </div>
+
+    <!-- 2. 優化後的智慧搜尋欄 -->
+    <div class="search-container">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="searchInput" placeholder="搜尋遊戲名稱、類型或標籤 (例如：小球、冰火、雙人、射擊)..." autocomplete="off" />
+        <button id="clearSearchBtn" class="clear-btn hidden" title="清除搜尋">✕</button>
+      </div>
+      <!-- 即時智慧聯想下拉選單 -->
+      <div id="searchDropdown" class="search-dropdown hidden"></div>
+    </div>
+
+    <!-- 3. 會員狀態與註冊/登入 UI 入口 -->
+    <div class="user-actions" id="userPanel">
+      <button class="btn-outline" onclick="openAuthModal('login')">登入</button>
+      <button class="btn-primary" onclick="openAuthModal('register')">會員註冊</button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <!-- 左側分類導覽列 (HTML5 aside) -->
+    <aside class="sidebar">
+      <nav>
+        <div class="nav-title">探索分類</div>
+        <button class="nav-item active" onclick="filterCategory('全部', this)">🏠 首頁推薦</button>
+        <button class="nav-item" onclick="filterCategory('休閒趣味', this)">🎲 休閒趣味</button>
+        <button class="nav-item" onclick="filterCategory('雙人同樂', this)">👥 雙人同樂專區</button>
+        <button class="nav-item" onclick="filterCategory('動腦益智', this)">🧩 動腦益智</button>
+        <button class="nav-item" onclick="filterCategory('射擊遊戲', this)">🎯 射擊遊戲</button>
+      </nav>
+
+      <div class="safety-card">
+        <h4>🛡️ 分級安全防護</h4>
+        <p id="safetyStatusText">目前為訪客模式。註冊/登入後系統將依您的生日自動檢核分級權限。</p>
+      </div>
+    </aside>
+
+    <!-- 主內容區 (HTML5 main) -->
+    <main class="main-content">
+      <!-- 視圖 A：首頁與搜尋結果列表 -->
+      <section id="homeView">
+        <div class="filter-bar">
+          <div>
+            <h2 id="sectionTitle">精選推薦遊戲</h2>
+            <div class="quick-tags">
+              <span>熱門標籤：</span>
+              <button class="tag-chip" onclick="quickTagSearch('雙人')">#雙人同樂</button>
+              <button class="tag-chip" onclick="quickTagSearch('滾球')">#滾球挑戰</button>
+              <button class="tag-chip" onclick="quickTagSearch('射擊')">#3D射擊</button>
+              <button class="tag-chip" onclick="quickTagSearch('解謎')">#解謎闖關</button>
+            </div>
+          </div>
+          <div class="sort-box">
+            <label for="sortSelect">排序：</label>
+            <select id="sortSelect" onchange="applyFilters()">
+              <option value="score">依玩家評分 (高→低)</option>
+              <option value="rating">依分級年齡 (低→高)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="gameGrid" class="game-grid"></div>
+      </section>
+
+      <!-- 視圖 B：4. 視覺化遊戲詳情與操作說明頁 -->
+      <section id="detailView" class="hidden"></section>
+
+      <!-- 視圖 C：沉浸式劇院遊戲遊玩畫面 -->
+      <section id="playView" class="hidden"></section>
+    </main>
+  </div>
+
+  <!-- 真正由 Django 驗證的會員註冊 / 登入表單 -->
+  <dialog id="authDialog" class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="authModalTitle">會員註冊</h3>
+        <button class="close-btn" onclick="closeAuthModal()">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button id="tabLogin" class="tab-btn" onclick="switchAuthTab('login')">會員登入</button>
+        <button id="tabRegister" class="tab-btn active" onclick="switchAuthTab('register')">免費註冊</button>
+      </div>
+      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+        <div class="form-group">
+          <label>使用者帳號</label>
+          <input type="text" id="authUsername" required placeholder="請輸入帳號名稱" />
+        </div>
+        <div class="form-group" id="emailGroup">
+          <label>電子信箱 (Email)</label>
+          <input type="email" id="authEmail" placeholder="example@mail.com" />
+        </div>
+        <div class="form-group">
+          <label>登入密碼</label>
+          <input type="password" id="authPassword" required placeholder="請輸入密碼" />
+        </div>
+        <div class="form-group" id="birthdateGroup">
+          <label>出生年月日 (用於遊戲分級年齡檢核)</label>
+          <input type="date" id="authBirthdate" />
+        </div>
+        <p id="authFeedback" class="feedback-msg"></p>
+        <button type="submit" class="btn-primary full-width" id="authSubmitBtn">立即註冊</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 5. 遊戲啟動前：分級制度告知與年齡驗證 HTML5 Dialog 彈窗 -->
+  <dialog id="ratingDialog" class="modal-dialog">
+    <div class="modal-content rating-modal">
+      <div id="ratingBadgeHeader" class="rating-header"></div>
+      <h3 id="ratingGameTitle">遊戲名稱</h3>
+      <p id="ratingDescText" class="rating-desc"></p>
+
+      <!-- 針對需年齡驗證或家長 PIN 碼之區塊 -->
+      <div id="ageVerifySection" class="age-verify-box hidden">
+        <label>⚠️ 此遊戲需要先登入，且會員登記年齡須符合分級要求。</label>
+
+        <small id="ageVerifyError" class="error-text"></small>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-outline" onclick="closeRatingModal()">返回</button>
+        <button class="btn-primary" id="confirmPlayBtn">我已了解分級規範，開始遊戲</button>
+      </div>
+    </div>
+  </dialog>
+
+  {{ games_data|json_script:"games-data" }}
+  {{ viewer_data|json_script:"viewer-data" }}
+  <script>window.IGAMER_PAGE = "{{ page }}"; window.IGAMER_GAME_ID = {{ game_id }};</script>
+  <script src="{% static 'main.js' %}"></script>
+</body>
+</html>

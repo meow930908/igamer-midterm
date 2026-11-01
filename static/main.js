@@ -1,0 +1,411 @@
+// 遊戲資料由 Django 從資料庫讀取，並安全嵌入目前網頁。
+const GAMES_DATA = JSON.parse(document.getElementById('games-data').textContent);
+
+let filteredGames = [...GAMES_DATA];
+let currentCategory = '全部';
+let currentUser = JSON.parse(document.getElementById('viewer-data').textContent);
+let authMode = 'register';
+let selectedGame = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateUserUI();
+  applyFilters();
+  setupSearchListeners();
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('category')) {
+    currentCategory = params.get('category');
+    document.getElementById('sectionTitle').textContent = currentCategory === '全部' ? '精選推薦遊戲' : `${currentCategory} 專區`;
+    applyFilters();
+  }
+  if (params.has('q')) {
+    document.getElementById('searchInput').value = params.get('q');
+    applyFilters();
+  }
+  if (window.IGAMER_PAGE === 'detail') renderGameDetail(window.IGAMER_GAME_ID);
+  if (window.IGAMER_PAGE === 'play') {
+    const game = GAMES_DATA.find(g => g.id === window.IGAMER_GAME_ID);
+    if (game) launchActiveGameplay(game);
+  }
+});
+
+// 1 & 2. 純前端篩選與排序遊戲列表
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const sort = document.getElementById('sortSelect').value;
+
+  filteredGames = GAMES_DATA.filter(g => {
+    const matchCategory = currentCategory === '全部' || g.category === currentCategory;
+    const matchQuery = !q ||
+      g.title.toLowerCase().includes(q) ||
+      g.en_title.toLowerCase().includes(q) ||
+      g.tags.toLowerCase().includes(q);
+    return matchCategory && matchQuery;
+  });
+
+  if (sort === 'rating') {
+    filteredGames.sort((a, b) => a.rating_level - b.rating_level);
+  } else {
+    filteredGames.sort((a, b) => b.score - a.score);
+  }
+
+  renderGameGrid(filteredGames);
+}
+
+function renderGameGrid(games) {
+  const grid = document.getElementById('gameGrid');
+  if (games.length === 0) {
+    grid.innerHTML = `<p style="color:#9ca3af;">找不到符合條件的遊戲，請嘗試其他關鍵字。</p>`;
+    return;
+  }
+
+  grid.innerHTML = games.map(g => {
+    const rateClass = g.rating_level === 18 ? 'rate-18' : (g.rating_level === 12 ? 'rate-12' : 'rate-6');
+    return `
+      <article class="game-card">
+        <div class="card-cover" style="background: ${g.cover_gradient}">
+          <span class="rating-badge ${rateClass}">${g.rating_label}</span>
+          <div style="font-size:20px; text-shadow:0 2px 6px rgba(0,0,0,0.6);">${g.title}</div>
+        </div>
+        <div class="card-body">
+          <div>
+            <div style="font-size:12px; color:#38bdf8; margin-bottom:4px;">${g.category} ・ ${g.players}</div>
+            <p style="font-size:13px; color:#9ca3af; margin-bottom:14px;">${g.description.substring(0, 48)}...</p>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:bold; color:#fbbf24;">★ ${g.score}</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-outline" style="padding:6px 12px; font-size:13px;" onclick="openGameDetail(${g.id})">詳情說明</button>
+              <button class="btn-primary" style="padding:6px 14px; font-size:13px;" onclick="initiateGameLaunch(${g.id})">立即玩</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+// 2. 即時智慧搜尋下拉建議
+function setupSearchListeners() {
+  const input = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearSearchBtn');
+  const dropdown = document.getElementById('searchDropdown');
+
+  input.addEventListener('input', () => {
+    const val = input.value.trim();
+    clearBtn.classList.toggle('hidden', !val);
+    applyFilters();
+
+    if (!val) {
+      dropdown.classList.add('hidden');
+      return;
+    }
+
+    if (filteredGames.length > 0) {
+      dropdown.innerHTML = filteredGames.map(g => `
+        <div class="suggestion-item" onclick="openGameDetail(${g.id}); document.getElementById('searchDropdown').classList.add('hidden');">
+          <div>
+            <strong>${g.title}</strong> <small style="color:#9ca3af;">(${g.en_title})</small>
+            <div style="font-size:12px; color:#38bdf8;">${g.category} ｜ ★ ${g.score}</div>
+          </div>
+          <span class="rating-badge ${g.rating_level === 18 ? 'rate-18' : (g.rating_level === 12 ? 'rate-12' : 'rate-6')}">${g.rating_label}</span>
+        </div>
+      `).join('');
+      dropdown.classList.remove('hidden');
+    } else {
+      dropdown.classList.add('hidden');
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    clearBtn.classList.add('hidden');
+    dropdown.classList.add('hidden');
+    applyFilters();
+  });
+}
+
+function quickTagSearch(tag) {
+  if (window.IGAMER_PAGE !== 'home') { window.location.href = '/?q=' + encodeURIComponent(tag); return; }
+  const input = document.getElementById('searchInput');
+  input.value = tag;
+  document.getElementById('clearSearchBtn').classList.remove('hidden');
+  showHomeView();
+  applyFilters();
+}
+
+function filterCategory(cat, btnEl) {
+  if (window.IGAMER_PAGE !== 'home') { window.location.href = '/?category=' + encodeURIComponent(cat); return; }
+  currentCategory = cat;
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  btnEl.classList.add('active');
+  document.getElementById('sectionTitle').textContent = cat === '全部' ? '精選推薦遊戲' : `${cat} 專區`;
+  showHomeView();
+  applyFilters();
+}
+
+// 4. 視覺化遊戲詳情與 1P/2P 鍵盤配置渲染
+function openGameDetail(gameId) {
+  window.location.href = `/games/${gameId}/`;
+}
+function renderGameDetail(gameId) {
+  selectedGame = GAMES_DATA.find(g => g.id === gameId);
+  if (!selectedGame) return;
+
+  const rateClass = selectedGame.rating_level === 18 ? 'rate-18' : (selectedGame.rating_level === 12 ? 'rate-12' : 'rate-6');
+  const controlsHTML = renderVisualControls(selectedGame.controls_type);
+
+  const detailSection = document.getElementById('detailView');
+  detailSection.innerHTML = `
+    <div class="detail-container">
+      <button class="btn-outline" onclick="showHomeView()">← 返回遊戲列表</button>
+      <div class="detail-hero">
+        <div class="detail-cover" style="background: ${selectedGame.cover_gradient}">${selectedGame.title}</div>
+        <div>
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
+            <span class="rating-badge ${rateClass}">${selectedGame.rating_label}</span>
+            <span class="tag-chip">👥 ${selectedGame.players}</span>
+            <span class="tag-chip">📂 ${selectedGame.category}</span>
+          </div>
+          <h2>${selectedGame.title} <small style="color:#9ca3af; font-weight:normal;">(${selectedGame.en_title})</small></h2>
+          <p style="color:#d1d5db; margin: 12px 0 20px; max-width:650px;">${selectedGame.description}</p>
+          <button class="btn-primary" style="font-size:16px; padding:12px 28px;" onclick="initiateGameLaunch(${selectedGame.id})">▶ 開始遊戲 (含分級提示)</button>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div><div style="color:#9ca3af; font-size:13px;">綜合玩家評分</div><div style="font-size:20px; font-weight:bold; color:#fbbf24;">★ ${selectedGame.score} / 5.0</div></div>
+        <div><div style="color:#9ca3af; font-size:13px;">遊戲內容分級</div><div style="font-size:18px; font-weight:bold;">${selectedGame.rating_label}</div></div>
+        <div><div style="color:#9ca3af; font-size:13px;">遊玩支援模式</div><div style="font-size:18px; font-weight:bold; color:#38bdf8;">${selectedGame.players}</div></div>
+      </div>
+
+      <h3 style="margin-top:24px;">⌨️ 視覺化操作指南 (Visual Controls Guide)</h3>
+      ${controlsHTML}
+    </div>
+  `;
+
+  document.getElementById('homeView').classList.add('hidden');
+  document.getElementById('playView').classList.add('hidden');
+  detailSection.classList.remove('hidden');
+}
+
+function renderVisualControls(type) {
+  if (type === 'DUAL_KEYBOARD') {
+    return `
+      <div class="controls-grid">
+        <div class="control-card" style="border-color:#ef4444;">
+          <h4 style="color:#f87171;">🔥 1P 玩家一 (火姊 / 左側鍵盤)</h4>
+          <div class="kbd-group">
+            <div class="kbd-row"><div class="kbd-key">W</div></div>
+            <div class="kbd-row"><div class="kbd-key">A</div><div class="kbd-key">S</div><div class="kbd-key">D</div></div>
+          </div>
+          <p style="font-size:13px; color:#9ca3af;">[W] 跳躍 ｜ [A][D] 左右移動</p>
+        </div>
+        <div class="control-card" style="border-color:#38bdf8;">
+          <h4 style="color:#38bdf8;">❄️ 2P 玩家二 (冰妹 / 右側方向鍵)</h4>
+          <div class="kbd-group">
+            <div class="kbd-row"><div class="kbd-key">↑</div></div>
+            <div class="kbd-row"><div class="kbd-key">←</div><div class="kbd-key">↓</div><div class="kbd-key">→</div></div>
+          </div>
+          <p style="font-size:13px; color:#9ca3af;">[↑] 跳躍 ｜ [←][→] 左右移動</p>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="controls-grid">
+      <div class="control-card">
+        <h4>⌨️ 鍵盤方向控制</h4>
+        <div class="kbd-group">
+          <div class="kbd-row"><div class="kbd-key">W</div></div>
+          <div class="kbd-row"><div class="kbd-key">A</div><div class="kbd-key">S</div><div class="kbd-key">D</div></div>
+        </div>
+        <p style="font-size:13px; color:#9ca3af;">使用 WASD 或 方向鍵 控制移動與平衡</p>
+      </div>
+      <div class="control-card">
+        <h4>🖱️ 滑鼠輔助操作</h4>
+        <div style="font-size:42px; margin:16px 0;">🖱️</div>
+        <p style="font-size:13px; color:#9ca3af;">左鍵點擊互動 / 移動準心視角</p>
+      </div>
+    </div>
+  `;
+}
+
+// 顯示分級說明，實際通行權限由 Django 伺服器驗證。
+function initiateGameLaunch(gameId) {
+  selectedGame = GAMES_DATA.find(g => g.id === gameId);
+  if (!selectedGame) return;
+  const game = selectedGame;
+  const dialog = document.getElementById('ratingDialog');
+  const badgeHeader = document.getElementById('ratingBadgeHeader');
+  const verifyBox = document.getElementById('ageVerifySection');
+  const errorText = document.getElementById('ageVerifyError');
+  errorText.textContent = '';
+  badgeHeader.className = 'rating-header ' + (game.rating_level === 18 ? 'rate-18' : (game.rating_level === 12 ? 'rate-12' : 'rate-6'));
+  badgeHeader.textContent = `【遊戲分級告知】本遊戲為「${game.rating_label}」`;
+  document.getElementById('ratingGameTitle').textContent = game.title;
+  document.getElementById('ratingDescText').textContent = game.rating_desc;
+  verifyBox.classList.toggle('hidden', game.rating_level < 12);
+  document.getElementById('confirmPlayBtn').onclick = async () => {
+    try {
+      const response = await fetch(`/api/games/${game.id}/access/`, {credentials: 'same-origin'});
+      const result = await response.json();
+      if (!response.ok || !result.allowed) {
+        errorText.textContent = result.error || '目前沒有遊玩權限';
+        verifyBox.classList.remove('hidden');
+        return;
+      }
+      dialog.close();
+      window.location.href = `/games/${game.id}/play/`;
+    } catch (e) {
+      errorText.textContent = '無法連線至後端，請檢查 Django 是否正常運行。';
+      verifyBox.classList.remove('hidden');
+    }
+  };
+  dialog.showModal();
+}
+
+function closeRatingModal() {
+  document.getElementById('ratingDialog').close();
+}
+
+// 進入沉浸式劇院遊玩畫面
+function launchActiveGameplay(game) {
+  const rateClass = game.rating_level === 18 ? 'rate-18' : (game.rating_level === 12 ? 'rate-12' : 'rate-6');
+  const playSection = document.getElementById('playView');
+
+  const gameViewportHTML = game.game_url
+    ? `<iframe id="gameIframe" src="${game.game_url}" style="width:100%; height:500px; border:2px solid #38bdf8; border-radius:16px; background:#000;" allowfullscreen></iframe>`
+    : `<div style="height:440px; border-radius:16px; background:${game.cover_gradient}; display:flex; flex-direction:column; align-items:center; justify-content:center; border:2px solid #38bdf8;">
+         <div style="background:rgba(15,20,28,0.88); padding:28px 40px; border-radius:16px; text-align:center;">
+           <h2 style="margin-bottom:8px;">🎮 ${game.title} — 劇院沉浸模式啟動中</h2>
+           <p style="color:#9ca3af;">此遊戲目前只有介紹畫面，尚未提供可遊玩的 HTML5 內容</p>
+         </div>
+       </div>`;
+
+  playSection.innerHTML = `
+    <div class="detail-container">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div>
+          <span style="color:#9ca3af;">正在遊玩：</span>
+          <strong style="font-size:20px;">${game.title}</strong>
+          <span style="margin-left:12px; font-size:13px; color:#38bdf8;">(${game.players})</span>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <span class="rating-badge ${rateClass}">常駐分級標示：${game.rating_label}</span>
+          <button class="btn-outline" onclick="reloadGameIframe()">↻ 重新開始</button>
+          <button class="btn-outline" onclick="toggleFullscreenGame()">⛶ 全螢幕</button>
+          <button class="btn-outline" onclick="openGameDetail(${game.id})">✕ 離開遊戲</button>
+        </div>
+      </div>
+      ${gameViewportHTML}
+    </div>
+  `;
+
+  document.getElementById('homeView').classList.add('hidden');
+  document.getElementById('detailView').classList.add('hidden');
+  playSection.classList.remove('hidden');
+
+  // 自動聚焦至遊戲 iframe，讓玩家直接按鍵盤即可操作
+  const iframe = document.getElementById('gameIframe');
+  if (iframe) iframe.onload = () => iframe.contentWindow.focus();
+}
+
+function reloadGameIframe() {
+  const iframe = document.getElementById('gameIframe');
+  if (iframe) {
+    iframe.src = iframe.src;
+    iframe.onload = () => iframe.contentWindow.focus();
+  }
+}
+
+function toggleFullscreenGame() {
+  const iframe = document.getElementById('gameIframe');
+  if (iframe && iframe.requestFullscreen) {
+    iframe.requestFullscreen();
+  }
+}
+
+function showHomeView() {
+  if (window.IGAMER_PAGE !== 'home') { window.location.href = '/'; return; }
+  document.getElementById('detailView').classList.add('hidden');
+  document.getElementById('playView').classList.add('hidden');
+  document.getElementById('homeView').classList.remove('hidden');
+}
+
+// 正式會員功能：Django session 認證、CSRF 保護，不使用 localStorage 假登入。
+function openAuthModal(mode) {
+  switchAuthTab(mode);
+  document.getElementById('authDialog').showModal();
+}
+function closeAuthModal() {
+  document.getElementById('authDialog').close();
+}
+function switchAuthTab(mode) {
+  authMode = mode;
+  document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+  document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+  document.getElementById('emailGroup').classList.toggle('hidden', mode === 'login');
+  document.getElementById('birthdateGroup').classList.toggle('hidden', mode === 'login');
+  document.getElementById('authModalTitle').textContent = mode === 'login' ? '會員登入' : '免費會員註冊';
+  document.getElementById('authSubmitBtn').textContent = mode === 'login' ? '登入系統' : '立即註冊';
+  document.getElementById('authFeedback').textContent = '';
+}
+function getCsrfToken() {
+  return (document.cookie.match(/(?:^|; )csrftoken=([^;]*)/) || [])[1] || '';
+}
+async function postJson(url, body) {
+  const response = await fetch(url, {
+    method: 'POST', credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': decodeURIComponent(getCsrfToken())},
+    body: JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || '請求失敗');
+  return result;
+}
+async function handleAuthSubmit(e) {
+  e.preventDefault();
+  const username = document.getElementById('authUsername').value.trim();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const birthdate = document.getElementById('authBirthdate').value;
+  const feedback = document.getElementById('authFeedback');
+  feedback.textContent = '處理中...';
+  const btn = document.getElementById('authSubmitBtn');
+  btn.disabled = true;
+  try {
+    const result = await postJson(`/api/auth/${authMode}/`, {username, email, password, birthdate});
+    currentUser = result.user;
+    updateUserUI();
+    closeAuthModal();
+  } catch (err) {
+    feedback.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+}
+function updateUserUI() {
+  const panel = document.getElementById('userPanel');
+  const safetyText = document.getElementById('safetyStatusText');
+  if (currentUser) {
+    const uname = escapeHtml(currentUser.username);
+    panel.innerHTML = `<span style="font-size:14px;">👤 <strong>${uname}</strong> (${currentUser.age} 歲)</span>
+      <button class="btn-outline" style="padding:6px 12px; font-size:13px;" onclick="logoutUser()">登出</button>`;
+    safetyText.textContent = `已登入為 ${currentUser.username}（依註冊資料計算年齡：${currentUser.age} 歲）。分級功能為示範，出生日期尚未經身分驗證。`;
+  } else {
+    panel.innerHTML = `<button class="btn-outline" onclick="openAuthModal('login')">登入</button>
+      <button class="btn-primary" onclick="openAuthModal('register')">會員註冊</button>`;
+    safetyText.textContent = '目前為訪客模式。註冊/登入後系統將依您的生日檢核分級權限（僅作示範）。';
+  }
+}
+async function logoutUser() {
+  try {
+    await postJson('/api/auth/logout/', {});
+    currentUser = null;
+    updateUserUI();
+    window.location.href = '/';
+  } catch (err) { alert(err.message); }
+}
