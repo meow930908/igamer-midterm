@@ -1,0 +1,21 @@
+{% extends 'admin/base_site.html' %}{% load static %}
+{% block extrahead %}{{ block.super }}<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="{% static 'dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="analytics-dashboard">
+  <p>以下為資料庫實際紀錄，不包含預填示意數據。<a href="{% url 'admin:games_uievent_changelist' %}">查看行為原始紀錄</a> · <a href="{% url 'admin:games_feedback_changelist' %}">查看回饋紀錄</a></p>
+  <form method="get"><label for="phase">事件測試階段：</label><select id="phase" name="phase"><option value="all" {% if phase == 'all' %}selected{% endif %}>全部</option><option value="peer_test" {% if phase == 'peer_test' %}selected{% endif %}>同儕測試</option><option value="self_test" {% if phase == 'self_test' %}selected{% endif %}>功能驗證</option></select><button type="submit">套用</button></form>
+  <p class="note">階段篩選僅適用行為事件；回饋沒有測試階段欄位，因此顯示全部回饋。工作階段不等於不重複使用者。</p>
+  <div class="metrics"><div><span>總事件數</span><strong>{{ total }}</strong></div><div><span>工作階段數</span><strong>{{ sessions }}</strong></div><div><span>按讚</span><strong>{{ likes }}</strong></div><div><span>倒讚</span><strong>{{ dislikes }}</strong></div></div>
+  <div class="charts">
+    <section><h2>每日事件趨勢</h2><div id="chartDaily"></div></section>
+    <section><h2>事件類型排行</h2><div id="chartTypes"></div></section>
+    <section><h2>各頁面事件次數</h2><div id="chartPages"></div></section>
+    <section><h2>各頁面平均可見區段（秒）</h2><p class="note">有效區段 {{ duration_count }} 筆；平均單位為每筆 page_duration，非完整造訪時間。</p><div id="chartDuration"></div></section>
+    <section><h2>各頁面回饋統計</h2><div id="chartFeedback"></div></section>
+  </div>
+  <section><h2>規則式 UI/UX 分析</h2><ul>{% for insight in insights %}<li>{{ insight }}</li>{% endfor %}</ul></section>
+  <section><h2>近期文字回饋</h2><div class="table-scroll"><table><thead><tr><th>時間</th><th>頁面</th><th>評價</th><th>意見</th></tr></thead><tbody>{% for f in recent_feedback %}<tr><td>{{ f.created_at }}</td><td>{{ f.page_id }}</td><td>{{ f.get_rating_display }}</td><td>{{ f.comment }}</td></tr>{% empty %}<tr><td colspan="4">尚無回饋</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+{{ chart_data|json_script:'analytics-data' }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script><script src="{% static 'dashboard.js' %}"></script>
+{% endblock %}

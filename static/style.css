@@ -256,3 +256,15 @@ body {
 .modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
 .error-text { color: #f87171; display: block; margin-top: 6px; }
 .feedback-msg { font-size: 13px; margin-top: 6px; }
+/* Homework 2: controls use the existing dark UI palette. */
+.analytics-panel{border:1px solid #334155;background:#18212d;border-radius:14px;padding:16px;margin:0 0 20px;color:#e5e7eb;}
+#feedbackPanel{margin-top:24px;}
+.analytics-panel summary{cursor:pointer;font-weight:600;}
+#trackStatus{font-weight:400;font-size:12px;color:#7dd3fc;margin-left:8px;}
+.analytics-panel p{font-size:13px;line-height:1.6;color:#cbd5e1;margin:8px 0;}
+.analytics-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.analytics-actions select{background:#0f172a;color:#e2e8f0;padding:8px;border:1px solid #475569;border-radius:8px;}
+.analytics-panel button:disabled{opacity:.45;cursor:not-allowed;}
+.analytics-panel pre{max-height:230px;overflow:auto;white-space:pre-wrap;font-size:12px;word-break:break-all;background:#0f172a;padding:10px;}
+.analytics-panel fieldset{border:0;padding:8px 0;margin:0;}
+.analytics-panel textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;border:1px solid #475569;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;margin:8px 0 12px;font:inherit;}

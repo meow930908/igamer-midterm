@@ -56,6 +56,14 @@
 
     <!-- 主內容區 (HTML5 main) -->
     <main class="main-content">
+      <details class="analytics-panel" id="trackingPanel">
+        <summary>使用者測試與操作紀錄 <span id="trackStatus" role="status"></span></summary>
+        <p>開始後只記錄操作類型、頁面、時間及搜尋長度等統計資訊，不記錄帳密、Email 或完整搜尋文字。停止後不再記錄；已上傳資料不會因清除本機紀錄而刪除。</p>
+        <div class="analytics-actions">
+          <label for="trackPhase">測試階段</label><select id="trackPhase"><option value="peer_test">同儕測試</option><option value="self_test">功能驗證</option></select>
+          <button type="button" class="btn-primary" id="trackStart">開始測試</button><button type="button" class="btn-outline" id="trackStop">停止測試</button><button type="button" class="btn-outline" id="trackRead">查看紀錄</button><button type="button" class="btn-outline" id="trackExport">匯出 JSON</button><button type="button" class="btn-outline" id="trackReset">清除本機</button>
+        </div><pre id="trackRecords" hidden></pre>
+      </details>
       <!-- 視圖 A：首頁與搜尋結果列表 -->
       <section id="homeView">
         <div class="filter-bar">
@@ -86,6 +94,14 @@
 
       <!-- 視圖 C：沉浸式劇院遊戲遊玩畫面 -->
       <section id="playView" class="hidden"></section>
+      <section class="analytics-panel" id="feedbackPanel">
+        <h3>網站使用回饋</h3><p>請針對目前頁面的操作體驗提供意見。請勿填寫個人資料。</p>
+        <form id="siteFeedbackForm">
+          <fieldset><legend>使用評價</legend><label><input type="radio" name="rating" value="like" required> 👍 按讚</label> <label><input type="radio" name="rating" value="dislike" required> 👎 倒讚</label></fieldset>
+          <label for="siteFeedbackComment">具體建議</label><textarea id="siteFeedbackComment" required maxlength="2000" rows="3" placeholder="你覺得哪些功能好用？有哪些地方可以改善？"></textarea>
+          <button type="submit" class="btn-primary" id="siteFeedbackSubmit">送出回饋</button><p role="status" id="siteFeedbackStatus"></p>
+        </form>
+      </section>
     </main>
   </div>
 
@@ -147,6 +163,8 @@
   {{ games_data|json_script:"games-data" }}
   {{ viewer_data|json_script:"viewer-data" }}
   <script>window.IGAMER_PAGE = "{{ page }}"; window.IGAMER_GAME_ID = {{ game_id }};</script>
+  <script src="{% static 'tracker.js' %}"></script>
   <script src="{% static 'main.js' %}"></script>
+  <script src="{% static 'feedback.js' %}"></script>
 </body>
 </html>

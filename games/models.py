@@ -31,3 +31,30 @@ class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     birthdate = models.DateField('出生日期')
     def __str__(self): return self.user.username
+
+
+class UIEvent(models.Model):
+    event_id = models.CharField(max_length=100, unique=True)
+    session_id = models.CharField(max_length=100, db_index=True)
+    seq = models.PositiveIntegerField()
+    event_type = models.CharField(max_length=100, db_index=True)
+    page_id = models.CharField(max_length=100, db_index=True)
+    target_id = models.CharField(max_length=100, blank=True)
+    occurred_at = models.DateTimeField(db_index=True)
+    ui_version = models.CharField(max_length=50, blank=True)
+    test_phase = models.CharField(max_length=50, blank=True)
+    data = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.event_id
+
+
+class Feedback(models.Model):
+    page_id = models.CharField(max_length=100, db_index=True)
+    rating = models.CharField(max_length=10, choices=[('like', '按讚'), ('dislike', '倒讚')])
+    comment = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.page_id}: {self.rating}'

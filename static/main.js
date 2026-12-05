@@ -117,6 +117,7 @@ function setupSearchListeners() {
   });
 
   clearBtn.addEventListener('click', () => {
+    UITracker.track('button_click','clear_search');
     input.value = '';
     clearBtn.classList.add('hidden');
     dropdown.classList.add('hidden');
@@ -125,6 +126,7 @@ function setupSearchListeners() {
 }
 
 function quickTagSearch(tag) {
+  UITracker.track('search','quick_tag',{keyword_length:tag.length,result_count:GAMES_DATA.filter(g=>(window.IGAMER_PAGE!=='home'||currentCategory==='全部'||g.category===currentCategory)&&[g.title,g.en_title,g.tags].some(x=>x.toLowerCase().includes(tag.toLowerCase()))).length});
   if (window.IGAMER_PAGE !== 'home') { window.location.href = '/?q=' + encodeURIComponent(tag); return; }
   const input = document.getElementById('searchInput');
   input.value = tag;
@@ -134,6 +136,7 @@ function quickTagSearch(tag) {
 }
 
 function filterCategory(cat, btnEl) {
+  UITracker.track('filter_change','category_filter',{category:cat,result_count:GAMES_DATA.filter(g=>(cat==='全部'||g.category===cat)&&(window.IGAMER_PAGE!=='home'||[g.title,g.en_title,g.tags].some(x=>x.toLowerCase().includes(document.getElementById('searchInput').value.trim().toLowerCase())))).length});
   if (window.IGAMER_PAGE !== 'home') { window.location.href = '/?category=' + encodeURIComponent(cat); return; }
   currentCategory = cat;
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
@@ -145,6 +148,7 @@ function filterCategory(cat, btnEl) {
 
 // 4. 視覺化遊戲詳情與 1P/2P 鍵盤配置渲染
 function openGameDetail(gameId) {
+  UITracker.track('nav_click','game_detail',{game_id:gameId});
   window.location.href = `/games/${gameId}/`;
 }
 function renderGameDetail(gameId) {
@@ -232,6 +236,7 @@ function renderVisualControls(type) {
 
 // 顯示分級說明，實際通行權限由 Django 伺服器驗證。
 function initiateGameLaunch(gameId) {
+  UITracker.track('button_click','launch_game',{game_id:gameId});
   selectedGame = GAMES_DATA.find(g => g.id === gameId);
   if (!selectedGame) return;
   const game = selectedGame;
@@ -246,6 +251,7 @@ function initiateGameLaunch(gameId) {
   document.getElementById('ratingDescText').textContent = game.rating_desc;
   verifyBox.classList.toggle('hidden', game.rating_level < 12);
   document.getElementById('confirmPlayBtn').onclick = async () => {
+    UITracker.track('button_click','confirm_play',{game_id:game.id});
     try {
       const response = await fetch(`/api/games/${game.id}/access/`, {credentials: 'same-origin'});
       const result = await response.json();
@@ -311,6 +317,7 @@ function launchActiveGameplay(game) {
 }
 
 function reloadGameIframe() {
+  UITracker.track('button_click','restart_game',{game_id:window.IGAMER_GAME_ID});
   const iframe = document.getElementById('gameIframe');
   if (iframe) {
     iframe.src = iframe.src;
@@ -319,6 +326,7 @@ function reloadGameIframe() {
 }
 
 function toggleFullscreenGame() {
+  UITracker.track('button_click','fullscreen_game',{game_id:window.IGAMER_GAME_ID});
   const iframe = document.getElementById('gameIframe');
   if (iframe && iframe.requestFullscreen) {
     iframe.requestFullscreen();
@@ -326,6 +334,7 @@ function toggleFullscreenGame() {
 }
 
 function showHomeView() {
+  if (window.IGAMER_PAGE !== 'home') UITracker.track('nav_click','home');
   if (window.IGAMER_PAGE !== 'home') { window.location.href = '/'; return; }
   document.getElementById('detailView').classList.add('hidden');
   document.getElementById('playView').classList.add('hidden');
@@ -334,6 +343,7 @@ function showHomeView() {
 
 // 正式會員功能：Django session 認證、CSRF 保護，不使用 localStorage 假登入。
 function openAuthModal(mode) {
+  UITracker.track('button_click','open_auth',{mode});
   switchAuthTab(mode);
   document.getElementById('authDialog').showModal();
 }
@@ -370,6 +380,11 @@ async function handleAuthSubmit(e) {
   const password = document.getElementById('authPassword').value;
   const birthdate = document.getElementById('authBirthdate').value;
   const feedback = document.getElementById('authFeedback');
+  if (!username || !password || (authMode==='register' && (!email || !birthdate))) {
+    UITracker.track('form_invalid','auth_form',{field:'auth',mode:authMode});
+    feedback.textContent='請填寫必要欄位'; return;
+  }
+  UITracker.track('form_validated','auth_form',{field:'auth',mode:authMode});
   feedback.textContent = '處理中...';
   const btn = document.getElementById('authSubmitBtn');
   btn.disabled = true;
@@ -402,6 +417,7 @@ function updateUserUI() {
   }
 }
 async function logoutUser() {
+  UITracker.track('button_click','logout');
   try {
     await postJson('/api/auth/logout/', {});
     currentUser = null;

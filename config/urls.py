@@ -1,7 +1,10 @@
 from django.contrib import admin
 from django.urls import path
-from games import views
+from games import views, analytics
 urlpatterns = [
+    path('admin/dashboard/', analytics.dashboard, name='analytics_dashboard'),
+    path('api/events/', analytics.receive_event, name='receive_event'),
+    path('api/feedback/', analytics.receive_feedback, name='receive_feedback'),
     path('admin/', admin.site.urls),
     path('', views.home, name='home'),
     path('games/<int:pk>/', views.detail, name='detail'),
