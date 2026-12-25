@@ -81,7 +81,7 @@ class GameAdmin(admin.ModelAdmin):
         }),
         ('年齡分級與安全權限', {
             'fields': ('rating_level', 'rating_label', 'rating_desc'),
-            'description': '年齡下限 >= 12 會自動啟用三層年齡防護（前端分流引導、API 預檢與伺服器硬攔截）。',
+            'description': '年齡下限 >= 6 會自動啟用三層年齡防護（前端分流引導、API 預檢與伺服器硬攔截）。',
         }),
         ('視覺封面與操作指引', {
             'fields': ('cover_gradient', 'cover_preview_large', 'controls_type'),
@@ -178,9 +178,11 @@ class ProfileAdmin(admin.ModelAdmin):
         years = obj.age if obj else 0
         if years >= 18:
             return format_html('<span class="ig-badge ig-badge--{}">{}</span>', 'green', '18+ 全開放')
+        if years >= 15:
+            return format_html('<span class="ig-badge ig-badge--{}">{}</span>', 'amber', '15+ 輔15級')
         if years >= 12:
             return format_html('<span class="ig-badge ig-badge--{}">{}</span>', 'amber', '12+ 輔12級')
-        return format_html('<span class="ig-badge ig-badge--{}">{}</span>', 'slate', '未滿 12 歲（普遍/保護級）')
+        return format_html('<span class="ig-badge ig-badge--{}">{}</span>', 'slate', '6+ 保護級' if years >= 6 else '0+ 普通級')
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):

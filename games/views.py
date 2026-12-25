@@ -129,7 +129,7 @@ def detail(request, pk):
 
 
 def allowed(request, game, current_viewer=None, viewer_provided=False):
-    if game.rating_level < 12:
+    if game.rating_level == 0:
         return True, ''
     current = current_viewer if viewer_provided else viewer(request)
     if current is None:
@@ -146,7 +146,7 @@ def play(request, pk):
     current_viewer = viewer(request)
     granted, message = allowed(request, game, current_viewer=current_viewer, viewer_provided=True)
     if not granted:
-        return HttpResponseForbidden(f'無法遊玩：{message}　請返回首頁。')
+        return render(request, 'restricted.html', {'reason': message, 'game': game}, status=403)
     return shell(request, 'play', pk, viewer_data=current_viewer, use_cached_viewer=True)
 
 

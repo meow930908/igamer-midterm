@@ -11,6 +11,19 @@ document.addEventListener('DOMContentLoaded', () => {
   updateCategoryCounts();
   updateUserUI();
   setupSearchListeners();
+  const toggle = document.getElementById('trackingToggle');
+  if (toggle && window.UITracker) {
+    const sync = () => {
+      toggle.textContent = UITracker.isEnabled() ? '暫停本分頁統計' : '啟用本分頁統計';
+    };
+    toggle.onclick = () => {
+      if (UITracker.isEnabled()) UITracker.stop();
+      else UITracker.start();
+      sync();
+    };
+    sync();
+  }
+  document.getElementById('authPassword')?.addEventListener('input', updatePasswordHint);
 
   const params = new URLSearchParams(window.location.search);
   if (params.has('category')) {
@@ -67,6 +80,8 @@ function applyFilters() {
     filteredGames.sort((a, b) => (b.score - a.score) || (a.id - b.id));
   }
 
+  const count = document.getElementById('matchCount');
+  if (count) count.textContent = currentCategory + ' · ' + filteredGames.length + ' 款遊戲';
   renderGameGrid(filteredGames);
 }
 
@@ -77,6 +92,7 @@ function formatCardSummary(text, maxLen = 48) {
 }
 
 function resetAllFilters() {
+  document.getElementById('sortSelect').value = 'score';
   currentCategory = '全部';
   const input = document.getElementById('searchInput');
   input.value = '';
@@ -238,6 +254,7 @@ function setupSearchListeners() {
 }
 
 function quickTagSearch(tag) {
+  if (window.IGAMER_PAGE === 'home') resetAllFilters();
   const resultCount = GAMES_DATA.filter((g) => (
     (window.IGAMER_PAGE !== 'home' || currentCategory === '全部' || g.category === currentCategory)
     && [g.title, g.en_title, g.tags].some((x) => x.toLowerCase().includes(tag.toLowerCase()))
@@ -255,6 +272,7 @@ function quickTagSearch(tag) {
 }
 
 function filterCategory(cat, btnEl) {
+  if (cat === '全部' && window.IGAMER_PAGE === 'home') resetAllFilters();
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const resultCount = GAMES_DATA.filter((g) => (
     (cat === '全部' || g.category === cat)
@@ -321,8 +339,14 @@ function renderGameDetail(gameId) {
         <div class="stat-cell"><span class="stat-label">遊玩支援模式</span><strong class="stat-value stat-mode">${safePlayers}</strong></div>
       </div>
 
-      <h3 class="detail-section-title">⌨️ 操作指南</h3>
+      <details open><summary class="detail-section-title">操作指南</summary>
       ${controlsHTML}
+      </details>
+      <h3 class="detail-section-title">相關遊戲推薦</h3>
+      <div class="filter-tools">${GAMES_DATA.filter(g => g.id !== gameId && g.game_url)
+        .sort((a,b) => Number(b.category === selectedGame.category) - Number(a.category === selectedGame.category)
+          || a.rating_level - b.rating_level)
+        .slice(0,3).map(g => `<a class="btn-outline btn-sm" href="/games/${Number(g.id)}/">${escapeHtml(g.title)} · ${Number(g.rating_level)}+</a>`).join('') || '暫無推薦'}</div>
     </div>
   `;
 
@@ -415,7 +439,7 @@ function initiateGameLaunch(gameId) {
   document.getElementById('ratingGameTitle').textContent = game.title;
   document.getElementById('ratingDescText').textContent = game.rating_desc;
 
-  const needsAgeGate = game.rating_level >= 12;
+  const needsAgeGate = game.rating_level > 0;
   const actionLabel = game.game_url ? '我已了解分級規範，開始遊戲' : '我已了解分級規範，檢視展示';
 
   const submitAccessCheck = async () => {
@@ -569,7 +593,22 @@ function closeAuthModal() {
   document.getElementById('authDialog').close();
 }
 
+function updatePasswordHint() {
+  const pass = document.getElementById('authPassword').value;
+  const hint = document.getElementById('passwordHint');
+  hint.textContent = !pass ? '密碼至少 8 碼，不可過於常見、純數字或與帳號相似。'
+    : pass.length < 8 ? '還需要 ' + (8 - pass.length) + ' 碼，請混合英文字母與數字。'
+    : /^\d+$/.test(pass) ? '密碼不可全為數字。'
+    : '長度符合。請避開常見密碼或與帳號相似的內容。';
+}
+
 function switchAuthTab(mode) {
+  for (const id of ['authEmail', 'authBirthdate']) {
+    const input = document.getElementById(id);
+    input.required = mode === 'register';
+    input.disabled = mode === 'login';
+  }
+  updatePasswordHint();
   authMode = mode;
   document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
   document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
@@ -603,6 +642,7 @@ async function postJson(url, body) {
 
 async function handleAuthSubmit(e) {
   e.preventDefault();
+  if (document.getElementById('authSubmitBtn').disabled) return;
   const username = document.getElementById('authUsername').value.trim();
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
@@ -615,9 +655,11 @@ async function handleAuthSubmit(e) {
     return;
   }
   feedback.className = 'feedback-msg info';
-  feedback.textContent = '處理中...';
+  feedback.textContent = authMode === 'register' ? '正在建立帳號，請稍候…' : '登入中，請稍候…';
   const btn = document.getElementById('authSubmitBtn');
   btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  document.getElementById('tabRegister').disabled = document.getElementById('tabLogin').disabled = true;
   try {
     const payload = authMode === 'login' ? { username, password } : { username, email, password, birthdate };
     const result = await postJson(`/api/auth/${authMode}/`, payload);
@@ -638,6 +680,8 @@ async function handleAuthSubmit(e) {
     feedback.textContent = err.message;
   } finally {
     btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+    document.getElementById('tabRegister').disabled = document.getElementById('tabLogin').disabled = false;
   }
 }
 
@@ -656,7 +700,7 @@ function updateUserUI() {
   } else {
     panel.innerHTML = `<button type="button" class="btn-outline btn-sm" onclick="openAuthModal('login')">登入</button>
       <button type="button" class="btn-primary btn-sm" onclick="openAuthModal('register')">會員註冊</button>`;
-    safetyText.textContent = '目前為訪客模式，可暢玩 0+／6+ 遊戲；登入會員後將依登記年齡解鎖對應分級。';
+    safetyText.textContent = '目前為訪客模式，可暢玩 0+ 遊戲，6+ 以上需登入；登入會員後將依登記年齡解鎖對應分級。';
   }
 }
 

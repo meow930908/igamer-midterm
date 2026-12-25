@@ -13,13 +13,13 @@
 
 ### 2. 會員認證與三層分級安全防護
 * **Django Session + CSRF 認證**：取代前端模擬登入，使用真實密碼強度驗證（至少 8 碼、不可過於常見或純數字）、出生日期檢核與 `HttpOnly` / `Secure` Cookie 防護。
-* **三層年齡分級防線（`12+` / `18+`）**：
+* **三層年齡分級防線（`6+` 以上）**：
   1. **前端分流引導**（`#ratingDialog`）：訪客直接引導至登入／註冊彈窗；未達齡會員停用啟動按鈕；合格會員顯示綠色年齡驗證通過狀態。
   2. **API 預檢**：跳轉前先驗證 `GET /api/games/<pk>/access/`。
   3. **伺服器硬攔截、五重白名單與沙盒隔離**：`/games/<pk>/play/` 與 `/games/<pk>/frame/` 再次檢核權限，`ALLOWED_GAME_FILES` 由版控 [games_assets/catalog.json](games_assets/catalog.json) 經 [games/catalog.py](games/catalog.py) 五重安全驗證建立，並搭配 `@xframe_options_sameorigin`、`_GAME_FRAME_CSP` 與 `<iframe sandbox="allow-scripts">` 徹底隔離遊戲執行環境。
 
 ### 3. 背景行為追蹤與意見回饋
-* **預設背景追蹤器（`UITracker`）**：進站即自動啟用並寫入資料庫 `UIEvent`，一般訪客與會員自動歸類為 `live`（一般使用），登入員工（`is_staff`）自動標記為 `self_test`（功能驗證），避免自測數據污染一般流量；前台已移除作業用測試面板，僅於頁尾顯示低調的匿名統計隱私聲明（並保留 Console 除錯 API）。狀態以輕量 `pending` 佇列保存於分頁 `sessionStorage`（`igamer-tracker-v3`，上限 200 筆）並支援離線重試與防阻塞丟棄。
+* **預設背景追蹤器（`UITracker`）**：進站即自動啟用並寫入資料庫 `UIEvent`，一般訪客與會員自動歸類為 `live`（一般使用），登入員工（`is_staff`）自動標記為 `self_test`（功能驗證），避免自測數據污染一般流量；前台已移除作業用測試面板，頁尾提供統計說明與本分頁暫停按鈕（並保留 Console 除錯 API）。狀態以輕量 `pending` 佇列保存於分頁 `sessionStorage`（`igamer-tracker-v3`，上限 200 筆）並支援離線重試與防阻塞丟棄。
 * **隱私零落盤設計**：不記錄帳號、密碼、Email 或完整搜尋關鍵字（搜尋僅記錄 `keyword_length` 與 `result_count`，並設 500ms 防抖）；可見停留時間 `page_duration` 會排除切換分頁或最小化的背景時段。
 * **網站使用回饋**：任何頁面頁尾皆可透過精緻回饋卡提交「體驗不錯／需要改善」與 1–2000 字具體意見（附即時字數統計）至 `POST /api/feedback/`，並自動帶入當前追蹤階段。
 
@@ -97,7 +97,7 @@ igamer-project/
 | :--- | :--- | :--- |
 | **前台頁面** | `GET /` | 首頁與遊戲列表 |
 | | `GET /games/<pk>/` | 遊戲詳情與視覺化操作說明頁 |
-| | `GET /games/<pk>/play/` | 沉浸式遊玩／展示頁（含 `12+`/`18+` 權限檢查） |
+| | `GET /games/<pk>/play/` | 沉浸式遊玩／展示頁（含 `6+` 以上 權限檢查） |
 | | `GET /games/<pk>/frame/` | 同源遊戲 HTML5 載入端點（含權限與白名單檢查） |
 | **業務 API** | `GET /api/games/` | 支援 `?q=`、`?category=`、`?sort=age` 後端查詢（目前前台由記憶體篩選） |
 | | `GET /api/games/<pk>/access/` | 查詢當前使用者是否符合該遊戲分級權限 |

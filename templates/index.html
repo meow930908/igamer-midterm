@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>遊戲天堂 i-Gamer｜HTML5 免費小遊戲平台</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111b'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="{% static 'style.css' %}?v=20261231" />
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=20261231b" />
 </head>
 <body>
   <!-- 頂部全域導覽列 -->
@@ -24,7 +24,7 @@
       <div class="search-box">
         <span class="search-icon" aria-hidden="true">🔍</span>
         <input type="search" id="searchInput" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchDropdown" placeholder="搜尋遊戲名稱、類型或標籤（例如：小球、冰火、雙人、射擊）..." autocomplete="off" aria-label="搜尋遊戲" />
-        <button type="button" id="clearSearchBtn" class="clear-btn hidden" title="清除搜尋" aria-label="清除搜尋">✕</button>
+        <button type="button" id="clearSearchBtn" class="clear-btn hidden" title="清除搜尋" aria-label="清除搜尋">×</button>
       </div>
       <div id="searchDropdown" class="search-dropdown hidden" role="listbox" aria-label="搜尋建議"></div>
     </div>
@@ -67,7 +67,7 @@
 
       <div class="safety-card">
         <h4>🛡️ 分級安全防護</h4>
-        <p id="safetyStatusText">目前為訪客模式，可暢玩 0+／6+ 遊戲；登入會員後將依登記年齡解鎖對應分級。</p>
+        <p id="safetyStatusText">目前為訪客模式，可暢玩 0+ 遊戲，6+ 以上需登入；登入會員後將依登記年齡解鎖對應分級。</p>
       </div>
     </aside>
 
@@ -95,6 +95,9 @@
           </div>
         </div>
 
+        <div class="filter-tools"><span role="status" id="matchCount"></span>
+          <button type="button" class="btn-outline btn-sm" onclick="resetAllFilters()">清除全部條件</button>
+        </div>
         <div id="gameGrid" class="game-grid"></div>
       </section>
 
@@ -140,7 +143,7 @@
         </section>
 
         <div class="footer-meta">
-          <p class="privacy-note">🔒 i-Gamer 遊戲天堂 · 網站僅匿名統計頁面瀏覽與互動操作以改善使用體驗，不記錄帳號、密碼、Email 或搜尋原文。</p>
+          <p class="privacy-note">🔒 i-Gamer 遊戲天堂 · 網站僅匿名統計頁面瀏覽與互動操作以改善使用體驗，不記錄帳號、密碼、Email 或搜尋原文。<button type="button" id="trackingToggle" class="btn-outline btn-sm">操作統計</button></p>
         </div>
       </footer>
     </main>
@@ -151,7 +154,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="authModalTitle">會員註冊</h3>
-        <button type="button" class="close-btn" onclick="closeAuthModal()" aria-label="關閉">✕</button>
+        <button type="button" class="close-btn" onclick="closeAuthModal()" aria-label="關閉">×</button>
       </div>
       <div class="auth-tabs">
         <button type="button" id="tabLogin" class="tab-btn" onclick="switchAuthTab('login')">會員登入</button>
@@ -159,20 +162,20 @@
       </div>
       <form id="authForm" onsubmit="handleAuthSubmit(event)">
         <div class="form-group">
-          <label for="authUsername">使用者帳號</label>
+          <label for="authUsername">使用者帳號 *</label>
           <input type="text" id="authUsername" required placeholder="請輸入帳號名稱" autocomplete="username" />
         </div>
         <div class="form-group" id="emailGroup">
-          <label for="authEmail">電子信箱 (Email)</label>
+          <label for="authEmail">電子信箱 (Email) *</label>
           <input type="email" id="authEmail" placeholder="example@mail.com" autocomplete="email" />
         </div>
         <div class="form-group">
-          <label for="authPassword">登入密碼</label>
-          <input type="password" id="authPassword" required placeholder="請輸入密碼" autocomplete="new-password" />
-          <small id="passwordHint" class="form-hint">密碼至少 8 碼，不可過於常見、純數字或與帳號相似。</small>
+          <label for="authPassword">登入密碼 *</label>
+          <input type="password" id="authPassword" aria-describedby="passwordHint" maxlength="128" required placeholder="請輸入密碼" autocomplete="new-password" />
+          <small id="passwordHint" aria-live="polite" class="form-hint">密碼至少 8 碼，不可過於常見、純數字或與帳號相似。</small>
         </div>
         <div class="form-group" id="birthdateGroup">
-          <label for="authBirthdate">出生年月日（用於遊戲分級年齡檢核）</label>
+          <label for="authBirthdate">出生年月日（用於遊戲分級年齡檢核） *</label>
           <input type="date" id="authBirthdate" />
         </div>
         <p id="authFeedback" class="feedback-msg" role="alert"></p>
@@ -207,8 +210,8 @@
     window.IGAMER_GAME_ID = {{ game_id }};
     window.IGAMER_TRACK_PHASE = "{{ track_phase|default:'live' }}";
   </script>
-  <script src="{% static 'tracker.js' %}?v=20261230"></script>
-  <script src="{% static 'main.js' %}?v=20261230"></script>
-  <script src="{% static 'feedback.js' %}?v=20261230"></script>
+  <script src="{% static 'tracker.js' %}?v=20261231b"></script>
+  <script src="{% static 'main.js' %}?v=20261231b"></script>
+  <script src="{% static 'feedback.js' %}?v=20261231b"></script>
 </body>
 </html>

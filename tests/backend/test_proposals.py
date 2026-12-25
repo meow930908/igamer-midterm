@@ -100,7 +100,7 @@ def test_create_proposal_noop_when_values_unchanged_and_warnings_for_downgrade_a
     )
     assert prop is not None
     assert card['risk_level'] == 'elevated'
-    assert any('解除 12+/18+' in w for w in card['warnings'])
+    assert any('由 12+ 變更為 6+' in w for w in card['warnings'])
     assert any('掛載白名單沙盒檔案' in w for w in card['warnings'])
 
     # Switch game_file from one valid asset to another + same-side rating change (0 -> 6)

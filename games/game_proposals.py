@@ -240,10 +240,10 @@ def _validate_and_normalize_changes(
     if 'rating_level' in effective_changes:
         old_lvl = game.rating_level
         new_lvl = effective_changes['rating_level']
-        if new_lvl >= 12 and old_lvl < 12:
-            warnings.append(f'高風險變更：年齡分級由 {old_lvl}+ 調升為 {new_lvl}+，將啟用三層年齡強制攔截（訪客與未達齡會員將無法進入遊玩）。')
-        elif new_lvl < 12 and old_lvl >= 12:
-            warnings.append(f'高風險變更：年齡分級由 {old_lvl}+ 調降為 {new_lvl}+，將解除 12+/18+ 登入與年齡攔截，請謹慎確認分級合規性。')
+        if new_lvl > 0 and old_lvl == 0:
+            warnings.append(f'高風險變更：年齡分級由 {old_lvl}+ 變更為 {new_lvl}+，將啟用三層年齡強制攔截（訪客與未達齡會員將無法進入遊玩）。')
+        elif new_lvl == 0 and old_lvl > 0:
+            warnings.append(f'高風險變更：年齡分級由 {old_lvl}+ 調降為 {new_lvl}+，將解除登入與年齡攔截，請謹慎確認分級合規性。')
         else:
             warnings.append(f'年齡分級將由 {old_lvl}+ 變更為 {new_lvl}+，請確認分級標籤與說明一致。')
 

@@ -863,3 +863,13 @@ textarea:focus-visible,
   .feedback-card { padding: 16px; }
   .feedback-submit-wrap { width: 100%; justify-content: space-between; margin-left: 0; }
 }
+
+.filter-tools {display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin: 12px 0 18px; color:var(--text-secondary)}
+.filter-tools a {text-decoration:none}
+summary.detail-section-title {cursor:pointer; color:var(--primary)}
+.access-notice {max-width:600px; margin:12vh auto; padding:28px; background:var(--bg-card); border-radius:16px}
+.access-notice h1 {margin:15px 0; font-size:1.45rem}
+:is(a,button,summary,input,select,textarea):focus-visible {outline:3px solid #7dd3fc;outline-offset:3px}
+#authSubmitBtn[aria-busy]::before {content:"";width:1em;height:1em;display:inline-block;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:igBusy .8s linear infinite}
+@keyframes igBusy {to {transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#authSubmitBtn[aria-busy]::before{animation:none}}

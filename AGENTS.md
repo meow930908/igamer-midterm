@@ -126,7 +126,7 @@ $env:DATABASE_URL='sqlite:///:memory:'
 
 ## 5. 不可違反的安全、隱私與架構不變量 (Critical Invariants)
 
-1. **三層年齡分級防禦（`rating_level >= 12`）**：
+1. **三層年齡分級防禦（`rating_level >= 6`）**：
    * [static/main.js](static/main.js) 的 `#ratingDialog` 分流只是 UX 引導，**不可取代後端驗證**。
    * [games/views.py](games/views.py) 的 `allowed(request, game)` 必須持續在 `/api/games/<pk>/access/`、`play()` 與 `game_frame()` 三處強制執行。
 2. **遊戲資源檔名白名單與沙盒隔離**：

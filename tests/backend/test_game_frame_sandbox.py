@@ -40,7 +40,7 @@ def test_seeded_playable_games_frame_smoke_and_restricted_gate(guest_client):
 
     for game in playable_games:
         resp = guest_client.get(f'/games/{game.pk}/frame/')
-        if game.rating_level < 12:
+        if game.rating_level == 0:
             assert resp.status_code == 200
             assert 'Content-Security-Policy' in resp
             assert resp['X-Frame-Options'] == 'SAMEORIGIN'
