@@ -1,0 +1,9 @@
+{% load static %}
+<!doctype html><html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遊玩限制｜i-Gamer</title><link rel="stylesheet" href="{% static 'style.css' %}">
+</head><body><main class="access-notice">
+<p>{{ game.rating_label }}</p><h1>無法遊玩《{{ game.title }}》</h1>
+<p>{{ reason }}</p><div class="filter-tools"><a class="btn-primary" href="/">返回首頁</a>
+<a class="btn-outline" href="/games/{{ game.pk }}/">查看遊戲詳情</a></div>
+</main></body></html>

@@ -1,0 +1,120 @@
+{% extends "admin/base.html" %}
+{% load i18n static ig_admin_tags %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | i-Gamer 管理後台{% endblock %}
+
+{% block dark-mode-vars %}
+  <script>try{if(!localStorage.getItem('theme'))localStorage.setItem('theme','dark');}catch(e){}</script>
+  {{ block.super }}
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }}{% if not is_popup and has_permission and user.is_active and user.is_staff %} ig-admin-shell{% endif %}{% endblock %}
+
+{% block responsive %}
+  {{ block.super }}
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111b'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'admin_shell.css' %}?v=20261230">
+{% endblock %}
+
+{% block header %}
+  {% if not is_popup and has_permission and user.is_active and user.is_staff %}
+  <header id="header" class="ig-topbar">
+    <div class="ig-topbar-left">
+      <div id="branding" class="ig-brand">
+        <a href="{% url 'admin_root_redirect' %}" class="ig-brand-link">
+          <span class="ig-brand-logo" aria-hidden="true">🎮</span>
+          <span class="ig-brand-text">
+            <strong>i-Gamer</strong>
+            <small>管理後台</small>
+          </span>
+        </a>
+      </div>
+    </div>
+
+    <nav class="ig-top-nav" aria-label="管理後台主要分頁">
+      {% if perms.games.view_analytics or perms.games.view_uievent or perms.games.view_feedback %}
+        <a href="{% url 'analytics_dashboard' %}" class="ig-top-tab{% if '/admin/dashboard/' in request.path %} active{% endif %}"{% if '/admin/dashboard/' in request.path %} aria-current="page"{% endif %}>📊 營運分析</a>
+      {% endif %}
+      {% if perms.games.view_game or perms.games.change_game or perms.games.view_adminactionproposal or perms.games.add_game %}
+        <a href="{% if perms.games.view_game or perms.games.change_game %}{% url 'admin:games_game_changelist' %}{% elif perms.games.view_adminactionproposal %}{% url 'admin:games_adminactionproposal_changelist' %}{% else %}{% url 'admin:games_game_add' %}{% endif %}" class="ig-top-tab{% if '/admin/games/game/' in request.path or '/admin/games/adminactionproposal/' in request.path %} active{% endif %}"{% if '/admin/games/game/' in request.path or '/admin/games/adminactionproposal/' in request.path %} aria-current="page"{% endif %}>🕹️ 遊戲管理</a>
+      {% endif %}
+      {% if perms.games.view_profile or perms.games.change_profile or perms.auth.view_user or perms.auth.change_user %}
+        <a href="{% if perms.games.view_profile or perms.games.change_profile %}{% url 'admin:games_profile_changelist' %}{% else %}{% url 'admin:auth_user_changelist' %}{% endif %}" class="ig-top-tab{% if '/admin/games/profile/' in request.path or '/admin/auth/user/' in request.path %} active{% endif %}"{% if '/admin/games/profile/' in request.path or '/admin/auth/user/' in request.path %} aria-current="page"{% endif %}>👥 會員與帳號</a>
+      {% endif %}
+      {% if perms.games.view_uievent %}
+        <a href="{% url 'admin:games_uievent_changelist' %}" class="ig-top-tab{% if '/admin/games/uievent/' in request.path %} active{% endif %}"{% if '/admin/games/uievent/' in request.path %} aria-current="page"{% endif %} title="行為事件原始紀錄（唯讀稽核）">🧾 行為事件</a>
+      {% endif %}
+      {% if perms.games.view_feedback %}
+        <a href="{% url 'admin:games_feedback_changelist' %}" class="ig-top-tab{% if '/admin/games/feedback/' in request.path %} active{% endif %}"{% if '/admin/games/feedback/' in request.path %} aria-current="page"{% endif %} title="文字回饋原始紀錄（唯讀稽核）">📝 文字回饋</a>
+      {% endif %}
+    </nav>
+
+    <div id="user-tools" class="ig-topbar-right">
+      <a href="/" class="ig-top-link" target="_blank" rel="noopener noreferrer">前台 ↗</a>
+      {% include "admin/color_theme_toggle.html" %}
+      <span class="ig-user-chip" title="{{ user.get_username }}">{{ user.get_username }}</span>
+      <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="ig-logout-btn">{% translate 'Log out' %}</button>
+      </form>
+    </div>
+  </header>
+  {% else %}
+  <header id="header" class="ig-topbar ig-topbar--guest">
+    <div id="branding" class="ig-brand">
+      <a href="{% url 'admin:index' %}" class="ig-brand-link">
+        <span class="ig-brand-logo" aria-hidden="true">🎮</span>
+        <span class="ig-brand-text">
+          <strong>i-Gamer 管理後台</strong>
+        </span>
+      </a>
+    </div>
+    {% if not is_popup %}
+      <div class="ig-topbar-right">
+        <a href="/" class="ig-top-link" target="_blank" rel="noopener noreferrer">返回前台 ↗</a>
+        {% include "admin/color_theme_toggle.html" %}
+      </div>
+    {% endif %}
+  </header>
+  {% endif %}
+{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}
+
+{% block extrabody %}
+  {{ block.super }}
+  {% if not is_popup and has_permission and user.is_active and user.is_staff %}
+    {% ig_ai_ui_config as ig_ai_config %}
+    {% include "admin/includes/ig_ai_widget.html" %}
+    {{ ig_ai_config|json_script:'ig-admin-ai-config' }}
+    <script>
+      window.IG_AGENT_CHAT_URL = "{% url 'admin_agent_chat' %}";
+      window.IG_AGENT_PROPOSAL_BASE_URL = "/admin/api/agent/proposals/";
+      window.IG_IS_DASHBOARD = {% if chart_data %}true{% else %}false{% endif %};
+      window.IG_ADMIN_USER = "{{ user.get_username|escapejs }}";
+      window.IG_ADMIN_PERMS = {
+        view_analytics: {% if perms.games.view_analytics or perms.games.view_uievent or perms.games.view_feedback %}true{% else %}false{% endif %},
+        view_game: {% if perms.games.view_game or perms.games.change_game %}true{% else %}false{% endif %},
+        change_game: {% if perms.games.change_game %}true{% else %}false{% endif %},
+        view_uievent: {% if perms.games.view_uievent %}true{% else %}false{% endif %},
+        view_feedback: {% if perms.games.view_feedback %}true{% else %}false{% endif %}
+      };
+      window.IG_PAGE_CONTEXT = (function () {
+        {% if chart_data %}
+          return { page_scope: 'dashboard' };
+        {% elif opts and opts.model_name == 'game' %}
+          {% if original and original.pk %}
+            return { page_scope: 'game_changeform', game_id: {{ original.pk }}, game_title: "{{ original.title|escapejs }}" };
+          {% elif cl %}
+            return { page_scope: 'game_changelist' };
+          {% else %}
+            return { page_scope: 'other_admin' };
+          {% endif %}
+        {% else %}
+          return { page_scope: 'other_admin' };
+        {% endif %}
+      })();
+    </script>
+    <script src="{% static 'admin_shell.js' %}?v=20261230" defer></script>
+  {% endif %}
+{% endblock %}
