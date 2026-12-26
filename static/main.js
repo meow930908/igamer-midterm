@@ -313,7 +313,7 @@ function renderGameDetail(gameId) {
     ? `<div class="controls-grid">
       <div class="control-card"><h4>移動與射擊</h4><p class="control-hint">WASD 移動，Shift 疾跑，空白鍵翻滾。滑鼠瞄準，按住左鍵射擊。</p></div>
       <div class="control-card"><h4>裝備與暫停</h4><p class="control-hint">R 裝彈，Q 或滾輪切換武器，Esc 暫停。觸控時用左搖桿移動、右搖桿射擊。</p></div>
-    </div>` : renderVisualControls(selectedGame.controls_type);
+    </div>` : renderVisualControls(selectedGame.controls_type, selectedGame.title);
   const previewChip = selectedGame.game_url ? '' : '<span class="tag-chip preview-chip">🚧 展示頁・尚未開放遊玩</span>';
   const launchText = selectedGame.game_url ? '▶ 開始遊戲' : '👁️ 檢視展示畫面';
   const safeCover = escapeHtml(selectedGame.cover_gradient);
@@ -368,7 +368,13 @@ function renderGameDetail(gameId) {
   detailSection.classList.remove('hidden');
 }
 
-function renderVisualControls(type) {
+function renderVisualControls(type, title) {
+  if (title === '冰火姊妹：神殿探險') {
+    return `<div class="controls-grid">
+      <div class="control-card control-card--p2"><h4 class="control-title-p2">💧 冰妹</h4><p class="control-hint">A、D 左右移動，W 跳躍。可走過水池，避開岩漿。</p></div>
+      <div class="control-card control-card--p1"><h4 class="control-title-p1">🔥 火姊</h4><p class="control-hint">←、→ 左右移動，↑ 跳躍。可走過岩漿，避開水池。</p></div>
+    </div><p class="control-hint">共 8 關，兩人須避開綠酸並同時抵達各自出口。Tab 切換單人操控角色，R 重開本關，Esc 暫停。離開或重新載入後不保留通關標記。</p>`;
+  }
   if (type === 'DUAL_KEYBOARD') {
     return `
       <div class="controls-grid">

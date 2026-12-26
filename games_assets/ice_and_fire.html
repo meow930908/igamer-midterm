@@ -1,150 +1,795 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>冰火姊妹：雙人合作 HTML5</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>冰火姊妹：神殿探險</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; background: #0f141c; color: #f3f4f6; font-family: 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif; overflow: hidden; user-select: none; }
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 12px; gap: 8px; }
-  .hud { width: 100%; max-width: 720px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 12px; background: #18202c; border: 1px solid #374151; border-radius: 10px; }
-  .stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
-  canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; aspect-ratio: 720 / 400; background: #1e2430; border: 2px solid #38bdf8; border-radius: 12px; display: block; cursor: pointer; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0e1a24;font-family:"Microsoft JhengHei","Noto Sans TC",Impact,sans-serif;color:#fff;user-select:none}
+  body{display:flex;align-items:center;justify-content:center}
+  #wrap{position:relative}
+  #game{display:block;background:#16324a;box-shadow:0 0 0 4px #000,0 18px 60px rgba(0,0,0,.6)}
+  .hidden{display:none!important}
+  /* HUD */
+  #hud{position:fixed;top:0;left:0;right:0;z-index:6;pointer-events:none}
+  #hudIn{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px;flex-wrap:nowrap}
+  #hudIn .panel{min-width:0}
+  .panel{background:rgba(10,18,28,.85);border:3px solid #000;border-radius:11px;box-shadow:0 4px 0 #000,inset 0 0 0 2px rgba(255,255,255,.07);padding:7px 12px;pointer-events:auto}
+  #lvlName{font-size:19px;font-weight:900;color:#ffd23f;text-shadow:2px 2px 0 #000}
+  #tip{font-size:12.5px;font-weight:700;color:#cfe8ff;margin-top:2px;max-width:430px}
+  #gemInfo{font-size:16px;font-weight:900;text-align:center;line-height:1.35;white-space:nowrap}
+  .r{color:#ff7a6b}.b{color:#7ee8fa}
+  #stats{font-size:13px;font-weight:900;text-align:right;line-height:1.4}
+  .btn{cursor:pointer;font-family:inherit;font-weight:900;border:3px solid #000;border-radius:9px;box-shadow:0 4px 0 #000;padding:6px 11px;background:#ffd23f;color:#111;font-size:13px}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+  .btn.blue{background:#7ee8fa}.btn.red{background:#ff8c42;color:#fff}.btn.grey{background:#8fa3b8}
+  #btnRow{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+  #controlsBar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;pointer-events:none}
+  #controlsBar .panel{margin:0 8px 10px;font-size:12.5px;font-weight:700;text-align:center;line-height:1.5}
+  kbd{background:#111;border:2px solid #000;border-bottom-width:4px;border-radius:6px;padding:0 7px;color:#ffd23f;font-family:inherit;font-weight:900}
+  .kbdB{color:#7ee8fa}.kbdR{color:#ff9f7a}
+  #banner{position:fixed;top:38%;left:0;right:0;text-align:center;z-index:7;font-size:clamp(28px,5vw,54px);font-weight:900;color:#ffd23f;text-shadow:4px 4px 0 #e63946,8px 8px 0 #000;opacity:0;transform:scale(.75);transition:.22s;pointer-events:none}
+  #banner.show{opacity:1;transform:scale(1)}
+  /* overlays */
+  .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(4,10,16,.72);backdrop-filter:blur(3px);padding:14px}
+  #menu{background:linear-gradient(rgba(6,12,20,.42),rgba(6,12,20,.88));flex-direction:column;text-align:center}
+  #menu h1{font-size:clamp(42px,9vw,92px);font-weight:900;line-height:.95;color:#7ee8fa;text-shadow:5px 5px 0 #e63946,10px 10px 0 #000;letter-spacing:3px}
+  #menu h1 .fire{color:#ff8c42}
+  #menu h2{font-size:clamp(15px,3vw,26px);color:#ffd23f;letter-spacing:6px;text-shadow:2px 2px 0 #000;margin:10px 0 14px}
+  .desc{max-width:680px;font-weight:700;line-height:1.7;background:rgba(0,0,0,.42);border-radius:13px;padding:12px 18px;text-shadow:1px 1px 0 #000}
+  .bigbtn{margin-top:20px;cursor:pointer;font-family:inherit;font-size:clamp(19px,3vw,27px);font-weight:900;letter-spacing:3px;color:#fff;background:linear-gradient(#ff8c42,#e63946);border:4px solid #000;border-radius:14px;padding:13px 42px;box-shadow:0 7px 0 #000;text-shadow:2px 2px 0 #000}
+  .bigbtn:hover{filter:brightness(1.15)}.bigbtn:active{transform:translateY(5px);box-shadow:0 2px 0 #000}
+  .bigbtn.blue{background:linear-gradient(#38bdf8,#2563eb)}
+  .keys{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px;font-size:13px;font-weight:700}
+  .keys span{background:rgba(0,0,0,.68);border:2px solid #000;border-radius:9px;padding:7px 11px}
+  .lvlPick{margin-top:14px;display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:640px}
+  .lvlPick button{cursor:pointer;font-family:inherit;font-weight:900;width:42px;height:38px;border-radius:9px;border:3px solid #000;background:#2b3f55;color:#cfe8ff;box-shadow:0 4px 0 #000}
+  .lvlPick button.done{background:#8dff6a;color:#12300a}
+  .lvlPick button:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+  .card{background:linear-gradient(#24344a,#131e2e);border:4px solid #000;border-radius:16px;box-shadow:0 10px 0 #000;padding:26px;text-align:center;width:min(500px,94vw)}
+  .card h1{font-size:36px;color:#ffd23f;text-shadow:3px 3px 0 #000}
+  .card .stats{margin:14px 0;font-size:17px;line-height:1.85;font-weight:900;color:#dbe9f5}
+  /* touch buttons */
+  .touchUI{display:none}
+  @media(pointer:coarse){.touchUI{display:flex}}
+  #touch{position:fixed;inset:auto 0 54px 0;z-index:8;justify-content:space-between;padding:0 14px;pointer-events:none}
+  .tgroup{display:flex;gap:8px;pointer-events:auto}
+  .tbtn{width:58px;height:58px;border-radius:50%;border:3px solid #000;background:rgba(255,255,255,.18);color:#fff;font-size:22px;font-weight:900}
+  .tbtn:active{background:rgba(255,210,63,.5)}
+  @media(max-width:700px){#controlsBar{display:none}#tip{max-width:300px}}
+  .overlay{overflow-y:auto;justify-content:safe center;align-items:safe center}
+  #menu>*{flex-shrink:0}
+  #touch{bottom:5px;padding:0 5px}
+  .tgroup{gap:3px}
+  .tbtn{touch-action:none;width:clamp(38px,14vw,56px);height:48px;background:#20364b}
+  @media(pointer:coarse){#controlsBar{display:none}}
+  @media(max-width:750px),(max-height:500px){
+    #hudIn{padding:4px;gap:4px;flex-wrap:wrap}
+    #hud .panel{padding:3px 5px;border-width:1px;box-shadow:none}
+    #lvlName,#stats,#gemInfo,.btn{font-size:11px}
+    #btnRow{margin:1px 0;gap:2px}
+    .btn{padding:3px;border-width:1px;box-shadow:none}
+    #tip,.keys{display:none}
+    #menu h1{font-size:34px}
+    #menu h2{font-size:15px;margin:6px 0}
+    .desc{font-size:12px;padding:4px}
+    .bigbtn{margin-top:10px;padding:6px 12px;font-size:16px}
+    .lvlPick{gap:4px}
+    .lvlPick button{width:30px;height:30px}
+    .card{padding:12px}
+    .card h1{font-size:22px}
+    .card .stats{font-size:13px;margin:5px 0}
+  }
 </style>
 </head>
 <body>
-  <div class="hud">
-    <span style="color:#f87171; font-weight:bold;">🔥 1P 火姊：[W][A][S][D]</span>
-    <span style="color:#38bdf8; font-weight:bold;">❄️ 2P 冰妹：[↑][←][↓][→]</span>
-    <span style="color:#fbbf24;">目標：收集同色寶石並同時站上黃金神殿門 ｜ [R] 重開</span>
+<div id="wrap"><canvas id="game" width="2880" height="1344"></canvas></div>
+
+<div id="hud" class="hidden">
+  <div id="hudIn">
+    <div class="panel"><div id="lvlName">第 1 關</div><div id="tip"></div></div>
+    <div class="panel" id="gemInfo"></div>
+    <div class="panel"><div id="stats"></div>
+      <div id="btnRow">
+        <button class="btn blue" id="soloBtn">👤 單人切換：關</button>
+        <button class="btn" id="restartBtn">↺ 重開本關 (R)</button>
+        <button class="btn grey" id="muteBtn">🔊</button>
+        <button class="btn grey" id="pauseBtn">⏸</button>
+      </div>
+    </div>
   </div>
-  <div class="stage">
-    <canvas id="coopCanvas" width="720" height="400"></canvas>
+</div>
+<div id="controlsBar" class="hidden"><div class="panel">
+  <span class="kbdB"><kbd>W</kbd><kbd>A</kbd><kbd>D</kbd></span> 冰妹　│
+  <span class="kbdR"><kbd>↑</kbd><kbd>←</kbd><kbd>→</kbd></span> 火姊　│
+  <kbd>Tab</kbd> 單人切換角色　<kbd>R</kbd> 重開本關　<kbd>Esc</kbd> 暫停
+</div></div>
+<div id="banner"></div>
+
+<div id="touch" class="touchUI">
+  <div class="tgroup">
+    <button class="tbtn" data-k="KeyA">◀</button><button class="tbtn" data-k="KeyD">▶</button><button class="tbtn" data-k="KeyW">⤒</button>
   </div>
+  <div class="tgroup">
+    <button class="tbtn" data-k="ArrowLeft">◀</button><button class="tbtn" data-k="ArrowRight">▶</button><button class="tbtn" data-k="ArrowUp">⤒</button>
+  </div>
+</div>
+
+<div class="overlay" id="menu">
+  <h1><span class="fire">冰火</span>姊妹</h1>
+  <h2>火姊 × 冰妹的大冒險</h2>
+  <div class="desc">雙人合作解謎平台遊戲！火姊不怕岩漿、冰妹不怕水池，<br>
+    兩人一起扳動拉桿、踩壓力板、推箱子、收集寶石，最後一起抵達出口。<br>
+    共有 8 關神殿，由易到難，考驗你們的默契！</div>
+  <button class="bigbtn" id="startBtn">▶ 開始冒險（雙人）</button>
+  <div class="lvlPick" id="lvlPick"></div>
+  <div class="keys">
+    <span>💧 冰妹：<b style="color:#7ee8fa">A / D / W</b> 移動跳躍</span>
+    <span>🔥 火姊：<b style="color:#ff9f7a">← / → / ↑</b> 移動跳躍</span>
+    <span><b style="color:#ffd23f">Tab</b> 單人切換角色</span>
+    <span>⚠ 綠酸兩人都會死！</span>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pause"><div class="card">
+  <h1>⏸ 已暫停</h1><div class="stats" id="pauseStats"></div>
+  <button class="bigbtn" id="resumeBtn">繼續冒險</button><br>
+  <button class="bigbtn blue" id="quitBtn" style="margin-top:12px;font-size:17px">回到主選單</button>
+</div></div>
+
+<div class="overlay hidden" id="clear"><div class="card">
+  <h1 id="clearTitle">🎉 過關！</h1><div class="stats" id="clearStats"></div>
+  <button class="bigbtn" id="nextBtn">下一關 ▶</button><br>
+  <button class="bigbtn blue" id="clearMenuBtn" style="margin-top:12px;font-size:17px">回到主選單</button>
+</div></div>
 
 <script>
-const canvas = document.getElementById('coopCanvas');
-const ctx = canvas.getContext('2d');
+"use strict";
+/* ================= 冰火姊妹 =================
+   橫版 2D 雙人合作解謎平台（同鍵盤）。火姊:← / → / ↑(岩漿免疫/水池危險)
+   冰妹:A / D / W(水池免疫/岩漿危險) 綠酸兩者皆危險。拉桿/壓力板/推箱/鑰匙/彈簧機關。 */
+const T=48, COLS=30, ROWS=14, LW=COLS*T, LH=ROWS*T; // 1440x672
+const cv=document.getElementById('game'), ctx=cv.getContext('2d');
+ctx.scale(2,2); // 內部 2880x1344 超取樣，繪製座標仍為 1440x672
+function fit(){
+  const top=document.getElementById('hud').offsetHeight;
+  const bottom=Math.max(document.getElementById('controlsBar').offsetHeight,document.getElementById('touch').offsetHeight+6);
+  document.getElementById('wrap').style.top=(top-bottom)/2+'px';
+  const s=Math.min(innerWidth/LW,Math.max(1,innerHeight-top-bottom-8)/LH);cv.style.width=(LW*s)+'px';cv.style.height=(LH*s)+'px';}
+addEventListener('resize',fit);fit();
+const layout=new ResizeObserver(fit);
+for(const id of ['hud','controlsBar','touch'])layout.observe(document.getElementById(id));
 
-const keys = Object.create(null);
-const PREVENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' ']);
-let won = false;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 
-function clearKeys() {
-  Object.keys(keys).forEach(k => { keys[k] = false; });
+/* ---------- 8 大關卡資料（座標皆為格單位） ---------- */
+const LEVELS=[
+{ name:"第 1 關・初入森林神殿", tip:"🔥 火姊不怕岩漿、💧 冰妹不怕水池！跳過去收集各自顏色的寶石，兩人一起走到出口。",
+  theme:0,
+  solids:[[0,13,30,1],[0,12,8,1],[11,12,4,1],[18,12,12,1],[3,9,4,1],[12,9,4,1],[20,9,4,1],[24,7,3,1]],
+  lava:[[8,12,3,1]], water:[[15,12,3,1]], acid:[],
+  gems:[{x:4,y:8,t:'r'},{x:9,y:11,t:'r'},{x:13,y:8,t:'r'},{x:21,y:8,t:'r'},{x:5,y:11,t:'u'},{x:16,y:11,t:'u'},{x:22,y:8,t:'u'},{x:25,y:6,t:'u'}],
+  spawns:{fire:[1,12],water:[2,12]}, exits:{fire:[28,12],water:[26,12]},
+  levers:[], plates:[], doors:[], boxes:[], springs:[], key:null },
+{ name:"第 2 關・拉桿開門", tip:"跳上左邊平台拉動拉桿，大門就會打開！小心右邊的岩漿與水池，別走錯池子。",
+  theme:1,
+  solids:[[0,13,30,1],[0,12,20,1],[23,12,3,1],[28,12,2,1],[18,0,1,9],[2,10,3,1],[5,8,3,1],[20,9,3,1]],
+  lava:[[20,12,3,1]], water:[[26,12,2,1]], acid:[],
+  gems:[{x:3,y:9,t:'r'},{x:21,y:11,t:'r'},{x:24,y:11,t:'r'},{x:3,y:11,t:'u'},{x:22,y:8,t:'u'},{x:26,y:11,t:'u'},{x:25,y:11,t:'u'}],
+  spawns:{fire:[1,12],water:[2,12]}, exits:{fire:[29,12],water:[28,12]},
+  levers:[{x:6,surf:8,door:1}], plates:[], doors:[{x:18,y:9,w:1,h:3,id:1,kind:'lever'}], boxes:[], springs:[], key:null },
+{ name:"第 3 關・壓力板接力", tip:"一人踩住壓力板、另一人通過大門；通過的人再踩門後另一塊壓力板，兩人才都能過去！",
+  theme:2,
+  solids:[[0,13,30,1],[0,12,14,1],[17,12,5,1],[25,12,5,1],[10,0,1,9],[2,9,4,1],[18,9,4,1],[24,8,3,1]],
+  lava:[[14,12,3,1]], water:[[22,12,3,1]], acid:[],
+  gems:[{x:3,y:8,t:'r'},{x:15,y:11,t:'r'},{x:19,y:8,t:'r'},{x:26,y:11,t:'r'},{x:6,y:11,t:'u'},{x:20,y:8,t:'u'},{x:23,y:11,t:'u'},{x:25,y:7,t:'u'}],
+  spawns:{fire:[1,12],water:[2,12]}, exits:{fire:[29,12],water:[28,12]},
+  levers:[], plates:[{x:4,surf:12,door:4},{x:12,surf:12,door:4}], doors:[{x:10,y:9,w:1,h:3,id:4,kind:'plate'}], boxes:[], springs:[], key:null },
+{ name:"第 4 關・推箱子", tip:"把箱子推到壓力板上，大門就會一直開著！推過頭時可以跳過箱子，從另一側推回來。",
+  theme:3,
+  solids:[[0,13,30,1],[0,12,18,1],[21,12,4,1],[27,12,3,1],[16,0,1,9],[2,9,4,1],[24,9,3,1]],
+  lava:[], water:[[25,12,2,1]], acid:[[18,12,3,1]],
+  gems:[{x:3,y:8,t:'r'},{x:13,y:11,t:'r'},{x:19,y:11,t:'r'},{x:26,y:8,t:'r'},{x:5,y:11,t:'u'},{x:6,y:8,t:'u'},{x:23,y:11,t:'u'},{x:25,y:8,t:'u'}],
+  spawns:{fire:[1,12],water:[2,12]}, exits:{fire:[29,12],water:[28,12]},
+  levers:[], plates:[{x:12,surf:12,door:5}], doors:[{x:16,y:9,w:1,h:3,id:5,kind:'plate'}], boxes:[{x:7,surf:12}], springs:[], key:null },
+{ name:"第 5 關・雙路分岔", tip:"上路拉桿開下門、下路拉桿開上門！火走上路、水走下路，互相幫忙開門再集合。",
+  theme:4,
+  solids:[[0,13,30,1],[0,12,7,1],[11,12,6,1],[21,12,9,1],[15,0,1,6],[15,9,1,2],[2,10,3,1],[6,8,3,1],[11,9,4,1],[16,9,5,1],[23,9,3,1]],
+  lava:[[7,12,4,1]], water:[[17,12,4,1]], acid:[],
+  gems:[{x:3,y:9,t:'r'},{x:7,y:7,t:'r'},{x:11,y:8,t:'r'},{x:18,y:8,t:'r'},{x:22,y:11,t:'r'},{x:4,y:11,t:'u'},{x:12,y:11,t:'u'},{x:18,y:11,t:'u'},{x:24,y:8,t:'u'},{x:25,y:11,t:'u'}],
+  spawns:{fire:[1,12],water:[2,12]}, exits:{fire:[29,12],water:[27,12]},
+  levers:[{x:13,surf:12,door:1},{x:12,surf:9,door:2}], plates:[], doors:[{x:15,y:6,w:1,h:3,id:1,kind:'lever'},{x:15,y:11,w:1,h:1,id:2,kind:'lever'}], boxes:[], springs:[], key:null },
+{ name:"第 6 關・彈簧高塔", tip:"踩上彈簧被彈得高高的！從高塔上路橫越岩漿與綠酸，看看誰能收集到塔頂寶石。",
+  theme:5,
+  solids:[[0,13,30,1],[0,12,9,1],[13,12,6,1],[22,12,8,1],[2,6,4,1],[8,6,4,1],[13,5,4,1],[18,6,4,1],[14,9,3,1]],
+  lava:[[9,12,4,1]], water:[], acid:[[19,12,3,1]],
+  gems:[{x:3,y:5,t:'r'},{x:9,y:11,t:'r'},{x:14,y:4,t:'r'},{x:19,y:5,t:'r'},{x:20,y:11,t:'u'},{x:10,y:5,t:'u'},{x:15,y:8,t:'u'},{x:24,y:11,t:'u'}],
+  spawns:{fire:[1,12],water:[2,12]}, exits:{fire:[29,12],water:[27,12]},
+  levers:[], plates:[], doors:[], boxes:[], springs:[{x:7,surf:12},{x:17,surf:12}], key:null },
+{ name:"第 7 關・鑰匙深處", tip:"金鑰匙藏在綠酸上方的平台！爬上去拿到鑰匙，打開右邊的大門到出口。",
+  theme:6,
+  solids:[[0,13,30,1],[0,12,8,1],[11,12,5,1],[20,12,4,1],[24,12,6,1],[24,0,1,9],[2,9,3,1],[11,10,3,1],[13,8,3,1],[16,7,5,1]],
+  lava:[[8,12,3,1]], water:[], acid:[[16,12,4,1]],
+  gems:[{x:3,y:8,t:'r'},{x:9,y:11,t:'r'},{x:14,y:7,t:'r'},{x:18,y:6,t:'r'},{x:27,y:11,t:'r'},{x:5,y:11,t:'u'},{x:12,y:9,t:'u'},{x:17,y:11,t:'u'},{x:22,y:11,t:'u'},{x:26,y:11,t:'u'}],
+  spawns:{fire:[1,12],water:[2,12]}, exits:{fire:[29,12],water:[28,12]},
+  levers:[], plates:[], doors:[{x:24,y:9,w:1,h:3,id:9,kind:'key'}], boxes:[], springs:[], key:{x:17,y:6} },
+{ name:"第 8 關・最終神殿", tip:"綜合大考驗：推箱開門→拉桿開門→彈簧飛越水池！兩人一起抵達出口，成為神殿傳說！",
+  theme:7,
+  solids:[[0,13,30,1],[0,12,9,1],[10,12,4,1],[17,12,3,1],[21,12,3,1],[27,12,3,1],[9,0,1,9],[20,0,1,9],[1,9,3,1],[10,10,3,1],[13,8,3,1],[22,7,5,1]],
+  lava:[[14,12,3,1]], water:[[24,12,3,1]], acid:[],
+  gems:[{x:2,y:8,t:'r'},{x:12,y:9,t:'r'},{x:15,y:11,t:'r'},{x:24,y:6,t:'r'},{x:26,y:6,t:'r'},{x:5,y:11,t:'u'},{x:15,y:7,t:'u'},{x:25,y:11,t:'u'},{x:23,y:6,t:'u'}],
+  spawns:{fire:[1,12],water:[2,12]}, exits:{fire:[29,12],water:[28,12]},
+  levers:[{x:14,surf:8,door:1}], plates:[{x:6,surf:12,door:5}], doors:[{x:9,y:9,w:1,h:3,id:5,kind:'plate'},{x:20,y:9,w:1,h:3,id:1,kind:'lever'}], boxes:[{x:3,surf:12}], springs:[{x:21,surf:12}], key:null },
+];
+const THEMES=[
+ {sky:['#16324a','#2e6b57','#0f2a1e'],stone:'#5b6b7d',dark:'#39434f',top:'#6fae5a'},
+ {sky:['#1b2a4a','#4a3a5e','#241a33'],stone:'#6b5b7d',dark:'#443b57',top:'#b48ce0'},
+ {sky:['#0f3040','#146B6B','#0a2e2a'],stone:'#4f7d84',dark:'#33565e',top:'#5fd0c9'},
+ {sky:['#2a2118','#6b4a22','#332211'],stone:'#8a6d4e',dark:'#5f4a33',top:'#e0a84f'},
+ {sky:['#1a2a4a','#28418a','#101c3a'],stone:'#5b74a8',dark:'#3a4f78',top:'#8ec3ff'},
+ {sky:['#2a1a3a','#5e2a6b','#1c1029'],stone:'#7d5b8a',dark:'#523a5e',top:'#ff9de2'},
+ {sky:['#10302a','#1f6b4f','#0c241e'],stone:'#588a6b',dark:'#3a5f47',top:'#8dffc9'},
+ {sky:['#3a1a1a','#8a2a2a','#2a0f0f'],stone:'#8a5b5b',dark:'#5e3a3a',top:'#ffd23f'},
+];
+
+/* ---------- 音效（WebAudio 合成） ---------- */
+let AC=null,muted=false;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f0,f1,dur,type='sine',vol=.11,delay=0){if(muted||!audio())return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02);}
+function noiseS(dur,vol=.15,freq=1000,delay=0){if(muted||!audio())return;const t=AC.currentTime+delay,len=Math.floor(AC.sampleRate*dur),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(AC.destination);s.start(t);}
+const SFX={
+ jump(fire){tone(fire?520:680,fire?880:1050,.14,'square',.06);},
+ gem(fire){tone(fire?1180:920,fire?1560:1320,.12,'sine',.11);tone(fire?1760:1440,fire?1760:1440,.16,'sine',.08,.07);},
+ lever(){noiseS(.08,.12,1800);tone(300,520,.12,'square',.08);},
+ door(){noiseS(.35,.16,420);tone(120,60,.35,'sawtooth',.08);},
+ die(){tone(600,80,.4,'sawtooth',.14);noiseS(.25,.14,700);},
+ splash(){noiseS(.3,.2,900);tone(500,120,.3,'sine',.1);},
+ spring(){tone(240,980,.22,'square',.08);},
+ key(){tone(1180,1180,.09,'sine',.12);tone(1560,1560,.14,'sine',.12,.09);},
+ clear(){[523,659,784,1046].forEach((f,i)=>tone(f,f,.22,'square',.09,i*.11));},
+ land(){noiseS(.05,.05,500);},
+};
+
+/* ---------- 狀態與物理常數 ---------- */
+const GRAV=2100, SPEED=278, JUMP=920, SPRINGV=1180, MAXFALL=980;
+let state='menu'; // menu playing dying clear paused
+let lvlIdx=0, level=null, solidPx=[], doorPx=[], solidSet=new Set(), hazardSet=new Set();
+let fire=null, water=null, boxes=[], particles=[], texts=[], floaters=[];
+let leverOn={}, doorAmt={}, hasKey=false, keyGot=false, platePressed={};
+let deaths=0, totalTime=0, levelTime=0, dieTimer=0, solo=false, active='fire', timeNow=0;
+// The site's sandbox has no storage access. Keep progress in memory there.
+const cleared=new Set();
+try {
+  const saved=JSON.parse(localStorage.getItem('icefire_clear')||'[]');
+  if(Array.isArray(saved)) saved.forEach(i=>cleared.add(i));
+} catch {}
+const keys={};
+
+function rectsPx(list){return list.map(r=>({x:r[0]*T,y:r[1]*T,w:r[2]*T,h:r[3]*T}));}
+function makePlayer(type,spawn){
+  return {type,x:spawn[0]*T+11,y:spawn[1]*T-38,w:26,h:38,vx:0,vy:0,onGround:false,face:type==='fire'?1:-1,walk:0,jumpPrev:false,springT:0,dead:false,coyote:0,buffer:0};
+}
+function loadLevel(idx){
+  lvlIdx=idx; const L=LEVELS[idx];
+  level=JSON.parse(JSON.stringify(L)); // 深拷貝（寶石/箱子重置用）
+  solidPx=rectsPx(L.solids);
+  solidSet=new Set();
+  for(const r of L.solids)for(let ty=r[1];ty<r[1]+r[3];ty++)for(let tx=r[0];tx<r[0]+r[2];tx++)solidSet.add(tx+','+ty);
+  hazardSet=new Set();
+  for(const list of [L.lava,L.water,L.acid])for(const r of (list||[]))for(let ty=r[1];ty<r[1]+r[3];ty++)for(let tx=r[0];tx<r[0]+r[2];tx++)hazardSet.add(tx+','+ty);
+  fire=makePlayer('fire',L.spawns.fire);
+  water=makePlayer('water',L.spawns.water);
+  boxes=(L.boxes||[]).map(b=>({x:b.x*T+4,y:b.surf*T-40,w:40,h:40,vy:0,home:{x:b.x*T+4,y:b.surf*T-40}}));
+  particles=[];texts=[];leverOn={};doorAmt={};hasKey=false;keyGot=false;platePressed={};levelTime=0;
+  for(const d of L.doors)doorAmt[d.id]=0;
+  $('lvlName').textContent=L.name;
+  $('tip').textContent=L.tip;
+  state='playing';
+  $('menu').classList.add('hidden');$('clear').classList.add('hidden');$('pause').classList.add('hidden');
+  $('hud').classList.remove('hidden');$('controlsBar').classList.remove('hidden');
+  showBanner(L.name); updateHUD();
+}
+function respawnPositions(){ // 死亡後：兩人回出生點、箱子歸位；拉桿/寶石/鑰匙保留
+  fire=makePlayer('fire',level.spawns.fire);
+  water=makePlayer('water',level.spawns.water);
+  for(const b of boxes){b.x=b.home.x;b.y=b.home.y;b.vy=0;}
+  state='playing';
+}
+function startGame(i){solo=false;active='fire';audio();deaths=0;totalTime=0;loadLevel(i==null?0:i);}
+
+/* ---------- 碰撞工具 ---------- */
+function currentSolidXs(){
+  const list=[...solidPx];
+  for(const d of level.doors)if(!doorOpen(d))list.push({x:d.x*T,y:d.y*T,w:d.w*T,h:d.h*T});
+  return list;
+}
+function doorOpen(d){
+  if(d.kind==='lever')return !!leverOn[d.id];
+  if(d.kind==='key')return hasKey;
+  if(d.kind==='plate'){return (level.plates||[]).filter(p=>p.door===d.id).some(p=>platePressed[p.x+'_'+p.surf]);}
+  return false;
+}
+function collideX(e,solids){
+  for(const s of solids)if(overlap(e,s)){ if(e.vx>0)e.x=s.x-e.w; else if(e.vx<0)e.x=s.x+s.w; }
+}
+function collideY(e,solids,extra){
+  e.onGround=false;
+  const all=extra?[...solids,...extra]:solids;
+  for(const s of all)if(overlap(e,s)){
+    if(e.vy>0){e.y=s.y-e.h;e.onGround=true;e.vy=0;}
+    else if(e.vy<0){e.y=s.y+s.h;e.vy=0;}
+    else{ // 理論上不會發生，往最近方向推
+      const pushUp=(e.y+e.h)-s.y, pushDown=(s.y+s.h)-e.y;
+      if(pushUp<pushDown){e.y=s.y-e.h;e.onGround=true;}else e.y=s.y+s.h;
+    }
+  }
+}
+function boxBlocked(b,nx){
+  const test={x:nx,y:b.y,w:b.w,h:b.h};
+  for(const s of currentSolidXs())if(overlap(test,s))return true;
+  for(const o of boxes)if(o!==b&&overlap(test,o))return true;
+  return nx<0||nx+b.w>LW;
+}
+function updateBoxes(dt){
+  const solids=currentSolidXs();
+  for(const b of boxes){
+    b.vy=clamp(b.vy+GRAV*dt,0,MAXFALL);
+    b.y+=b.vy*dt;
+    for(const s of solids)if(overlap(b,s)){ if(b.vy>0){b.y=s.y-b.h;b.vy=0;} else if(b.vy<0){b.y=s.y+s.h;b.vy=0;} }
+    for(const o of boxes)if(o!==b&&overlap(b,o)){ b.y=o.y-b.h; b.vy=0; }
+    if(b.y>LH)b.y=LH-b.h;
+  }
 }
 
-const p1 = { x: 80, y: 320, size: 26, color: '#ef4444', label: '火姊', gemCollected: false };
-const p2 = { x: 610, y: 320, size: 26, color: '#38bdf8', label: '冰妹', gemCollected: false };
-const redGem = { x: 140, y: 100, r: 12 };
-const blueGem = { x: 580, y: 100, r: 12 };
-const exitGate = { x: 320, y: 50, w: 80, h: 60 };
-
-function resetGame() {
-  p1.x = 80; p1.y = 320; p1.gemCollected = false;
-  p2.x = 610; p2.y = 320; p2.gemCollected = false;
-  clearKeys();
-  const wasWon = won;
-  won = false;
-  window.focus();
-  if (wasWon) requestAnimationFrame(draw);
+/* ---------- 特效 ---------- */
+function burst(x,y,color,n,power,size,kind='dot'){
+  for(let i=0;i<n;i++){const a=Math.random()*6.28,s=power*(0.3+Math.random()*0.7);
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,life:.4+Math.random()*.5,max:.9,kind,color,size:size*(0.6+Math.random()*0.8),rot:Math.random()*6,vr:(Math.random()-.5)*10});}
 }
+function floatText(x,y,txt,color,size=18){texts.push({x,y,txt,color,size,life:1.1,vy:-52});}
+function showBanner(t){const b=$('banner');b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),1700);}
 
-window.addEventListener('pointerdown', () => {
-  window.focus();
-  if (won) resetGame();
-});
-window.addEventListener('blur', clearKeys);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) clearKeys();
-});
-
-window.addEventListener('keydown', e => {
-  if (PREVENT_KEYS.has(e.key) || PREVENT_KEYS.has(e.code)) {
-    e.preventDefault();
-  }
-  keys[e.key] = true;
-  if (e.code === 'KeyR' || (e.code === 'Space' && won)) {
-    resetGame();
-  }
-});
-window.addEventListener('keyup', e => {
-  keys[e.key] = false;
-});
-
-function update() {
-  const speed = 4;
-  // 1P 火姊 (WASD)
-  if (keys['w'] || keys['W']) p1.y = Math.max(10, p1.y - speed);
-  if (keys['s'] || keys['S']) p1.y = Math.min(canvas.height - p1.size - 10, p1.y + speed);
-  if (keys['a'] || keys['A']) p1.x = Math.max(10, p1.x - speed);
-  if (keys['d'] || keys['D']) p1.x = Math.min(canvas.width - p1.size - 10, p1.x + speed);
-
-  // 2P 冰妹 (方向鍵)
-  if (keys['ArrowUp']) p2.y = Math.max(10, p2.y - speed);
-  if (keys['ArrowDown']) p2.y = Math.min(canvas.height - p2.size - 10, p2.y + speed);
-  if (keys['ArrowLeft']) p2.x = Math.max(10, p2.x - speed);
-  if (keys['ArrowRight']) p2.x = Math.min(canvas.width - p2.size - 10, p2.x + speed);
-
-  // 寶石收集判定
-  if (Math.hypot(p1.x - redGem.x, p1.y - redGem.y) < 28) p1.gemCollected = true;
-  if (Math.hypot(p2.x - blueGem.x, p2.y - blueGem.y) < 28) p2.gemCollected = true;
+/* ---------- 玩家更新 ---------- */
+function inputFor(p){
+  if(solo&&active!==p.type)return{dir:0,jump:false};
+  if(p.type==='water')return{dir:(keys['KeyD']?1:0)-(keys['KeyA']?1:0),jump:!!keys['KeyW']};
+  return{dir:(keys['ArrowRight']?1:0)-(keys['ArrowLeft']?1:0),jump:!!keys['ArrowUp']};
 }
-
-function inGate(p) {
-  return p.x > exitGate.x && p.x < exitGate.x + exitGate.w &&
-         p.y > exitGate.y && p.y < exitGate.y + exitGate.h;
+function updatePlayer(p,dt){
+  const inp=inputFor(p);
+  p.vx=inp.dir*SPEED;
+  if(inp.dir!==0)p.face=inp.dir;
+  p.vy=Math.min(p.vy+GRAV*dt,MAXFALL); // 只限制下落速度，保留跳躍/彈簧的負速度
+  // 跳躍：邊緣觸發 + 土狼時間（離地 0.12 秒內仍可跳）+ 跳躍預輸入緩衝
+  if(inp.jump&&!p.jumpPrev)p.buffer=.12; else p.buffer=Math.max(0,p.buffer-dt);
+  if(p.onGround)p.coyote=.12; else p.coyote=Math.max(0,p.coyote-dt);
+  if(p.buffer>0&&(p.onGround||p.coyote>0)){p.vy=-JUMP;p.onGround=false;p.coyote=0;p.buffer=0;SFX.jump(p.type==='fire');burst(p.x+p.w/2,p.y+p.h,'#ffffff',5,90,4,'smoke');}
+  p.jumpPrev=inp.jump;
+  const solids=currentSolidXs();
+  // X 移動（含推箱）
+  const dx=p.vx*dt;
+  if(dx!==0){
+    const test={x:p.x+dx,y:p.y,w:p.w,h:p.h};
+    const box=boxes.find(b=>overlap(test,b));
+    if(box){
+      if(!boxBlocked(box,box.x+dx)){box.x+=dx;p.x+=dx;}
+      // 推不動就原地不動
+    }else{
+      p.x+=dx;collideX(p,solids);
+    }
+  }
+  p.x=clamp(p.x,0,LW-p.w);
+  // Y 移動（箱子也算踏板）
+  const prevVy=p.vy;
+  p.y+=p.vy*dt;
+  collideY(p,solids,boxes);
+  if(p.onGround&&prevVy>420)burst(p.x+p.w/2,p.y+p.h,'#cccccc',6,100,4,'smoke');
+  if(p.onGround&&inp.dir!==0)p.walk+=dt*11; else if(!p.onGround)p.walk+=dt*3;
+  p.springT=Math.max(0,p.springT-dt);
+  // 彈簧
+  for(const s of (level.springs||[])){
+    const sr={x:s.x*T+6,y:s.surf*T-16,w:36,h:16};
+    if(overlap(p,sr)&&p.vy>=-60){p.vy=-SPRINGV;p.onGround=false;p.springT=.25;SFX.spring();burst(p.x+p.w/2,s.surf*T,'#ffd23f',8,180,4,'star');}
+  }
+  // 寶石（只能吃自己顏色的）
+  for(const g of level.gems){
+    if(g.got)continue;
+    const want=p.type==='fire'?'r':'u'; if(g.t!==want)continue;
+    const gr={x:g.x*T+12,y:g.y*T+10,w:24,h:28};
+    if(overlap(p,gr)){g.got=true;SFX.gem(p.type==='fire');burst(g.x*T+24,g.y*T+24,p.type==='fire'?'#ff6b5e':'#6bd8ff',14,220,5,'star');floatText(g.x*T+24,g.y*T-4,p.type==='fire'?'+紅寶石':'+藍寶石',p.type==='fire'?'#ff9f8a':'#9be8ff',17);updateHUD();}
+  }
+  // 鑰匙（任何人可撿）
+  if(level.key&&!keyGot){
+    const kr={x:level.key.x*T+12,y:level.key.y*T+12,w:24,h:24};
+    if(overlap(p,kr)){keyGot=true;hasKey=true;SFX.key();SFX.door();burst(level.key.x*T+24,level.key.y*T+24,'#ffd23f',18,240,5,'star');floatText(level.key.x*T+24,level.key.y*T-8,'🔑 取得鑰匙！','#ffd23f',20);}
+  }
+  // 拉桿（踩到就扳動，永久開門）
+  for(const lv of (level.levers||[])){
+    if(leverOn[lv.door])continue;
+    const lr={x:lv.x*T+4,y:lv.surf*T-44,w:40,h:44};
+    if(overlap(p,lr)){leverOn[lv.door]=true;SFX.lever();SFX.door();floatText(lv.x*T+24,lv.surf*T-54,'拉桿扳動！','#ffd23f',18);burst(lv.x*T+24,lv.surf*T-24,'#ffd23f',10,180,4);}
+  }
 }
-
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // 繪製神殿出口大門
-  ctx.fillStyle = (p1.gemCollected && p2.gemCollected) ? '#f59e0b' : '#475569';
-  ctx.fillRect(exitGate.x, exitGate.y, exitGate.w, exitGate.h);
-  ctx.fillStyle = '#fff';
-  ctx.font = '13px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('神殿出口', exitGate.x + exitGate.w / 2, exitGate.y + 35);
-
-  // 繪製紅藍寶石
-  if (!p1.gemCollected) {
-    ctx.beginPath(); ctx.arc(redGem.x, redGem.y, redGem.r, 0, Math.PI * 2);
-    ctx.fillStyle = '#f87171'; ctx.fill();
+function hazardAt(p){
+  const shrink={x:p.x+5,y:p.y+6,w:p.w-10,h:p.h-8};
+  const test=list=>(list||[]).some(r=>overlap(shrink,{x:r[0]*T,y:r[1]*T,w:r[2]*T,h:r[3]*T}));
+  if(test(level.acid))return'acid';
+  if(p.type==='fire'&&test(level.water))return'water';
+  if(p.type==='water'&&test(level.lava))return'lava';
+  return null;
+}
+function computePlates(){
+  platePressed={};
+  for(const pl of (level.plates||[])){
+    const pr={x:pl.x*T+2,y:pl.surf*T-12,w:44,h:12};
+    const byPlayer=[fire,water].some(p=>overlap(p,pr));
+    const byBox=boxes.some(b=>overlap(b,pr));
+    platePressed[pl.x+'_'+pl.surf]=byPlayer||byBox;
   }
-  if (!p2.gemCollected) {
-    ctx.beginPath(); ctx.arc(blueGem.x, blueGem.y, blueGem.r, 0, Math.PI * 2);
-    ctx.fillStyle = '#38bdf8'; ctx.fill();
-  }
+}
+function die(kind,who){
+  if(state!=='playing')return;
+  state='dying';dieTimer=.75;deaths++;
+  const p=who;
+  const col=kind==='acid'?['#8dff6a','#5fd0c9']:kind==='water'?['#6bd8ff','#2196f3']:['#ff8c42','#ffd23f'];
+  burst(p.x+p.w/2,p.y+p.h/2,col[0],26,320,6);
+  burst(p.x+p.w/2,p.y+p.h/2,col[1],16,220,5,'star');
+  burst(p.x+p.w/2,p.y+p.h/2,'#ffffff',10,160,5,'smoke');
+  if(kind==='water'||kind==='lava')SFX.splash(); else SFX.die();
+  floatText(p.x+p.w/2,p.y-16,kind==='acid'?'☠ 碰到綠酸！':kind==='water'?'💦 火姊不能下水！':'🔥 冰妹不能碰岩漿！','#fff',19);
+  shakeT=.3;
+}
+let shakeT=0;
 
-  // 繪製 1P 與 2P 角色
-  [p1, p2].forEach(p => {
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x, p.y, p.size, p.size);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText(p.label, p.x + p.size / 2, p.y - 6);
-  });
-
-  // 雙人合作通關判定
-  if (p1.gemCollected && p2.gemCollected && inGate(p1) && inGate(p2)) {
-    won = true;
-    ctx.fillStyle = 'rgba(15, 20, 28, 0.85)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#34d399';
-    ctx.font = 'bold 30px sans-serif';
-    ctx.fillText('🎉 雙人合作闖關成功！默契滿分！', canvas.width / 2, canvas.height / 2 - 10);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '16px sans-serif';
-    ctx.fillText('按 [空白鍵] / [R] 或點擊畫面再玩一次', canvas.width / 2, canvas.height / 2 + 28);
+/* ---------- 主更新 ---------- */
+function update(dt){
+  timeNow+=dt;if(state!=='clear'){levelTime+=dt;totalTime+=dt;}
+  shakeT=Math.max(0,shakeT-dt);
+  if(state==='dying'){
+    dieTimer-=dt;
+    updateParticles(dt);
+    if(dieTimer<=0)respawnPositions();
     return;
   }
-
-  update();
-  requestAnimationFrame(draw);
+  if(state!=='playing'){updateParticles(dt);return;}
+  computePlates();
+  updateBoxes(dt);
+  computePlates();
+  updatePlayer(fire,dt);
+  updatePlayer(water,dt);
+  computePlates();
+  // 死亡判定
+  const hf=hazardAt(fire), hw=hazardAt(water);
+  if(hf){die(hf,fire);} else if(hw){die(hw,water);}
+  // 粒子環境：寶石/池子泡泡
+  if(Math.random()<dt*6&&(level.gems||[]).length){
+    const g=level.gems[Math.floor(Math.random()*level.gems.length)];
+    if(g&&!g.got)particles.push({x:g.x*T+24,y:g.y*T+24,vx:0,vy:-26,life:.5,max:.5,kind:'star',color:g.t==='r'?'#ff9f8a':'#9be8ff',size:4,rot:0,vr:0});
+  }
+  for(const [list,col] of [[level.lava,'#ffb03a'],[level.water,'#7ee8fa'],[level.acid,'#8dff6a']]){
+    for(const r of (list||[]))if(Math.random()<dt*3)
+      particles.push({x:r[0]*T+Math.random()*r[2]*T,y:r[1]*T+10,vx:0,vy:-30,life:.6,max:.6,kind:'dot',color:col,size:3+Math.random()*3,rot:0,vr:0});
+  }
+  updateParticles(dt);
+  // 過關判定：兩人同時站在各自出口
+  const exF={x:level.exits.fire[0]*T,y:level.exits.fire[1]*T-84,w:T,h:84};
+  const exW={x:level.exits.water[0]*T,y:level.exits.water[1]*T-84,w:T,h:84};
+  if(state==='playing'&&overlap(fire,exF)&&overlap(water,exW))levelClear();
+  updateHUD();
 }
-draw();
+function updateParticles(dt){
+  for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.kind==='smoke'?-40:260)*dt;p.rot+=(p.vr||0)*dt;}
+  particles=particles.filter(p=>p.life>0);
+  for(const t of texts){t.life-=dt;t.y+=t.vy*dt;}
+  texts=texts.filter(t=>t.life>0);
+  // 門動畫
+  for(const d of (level?level.doors:[])){const target=doorOpen(d)?1:0;doorAmt[d.id]=clamp(doorAmt[d.id]+(target-doorAmt[d.id])*Math.min(1,dt*4),0,1);}
+}
+function levelClear(){
+  state='clear';SFX.clear();
+  cleared.add(lvlIdx);
+  try {localStorage.setItem('icefire_clear',JSON.stringify([...cleared]));} catch {}
+  const redTot=level.gems.filter(g=>g.t==='r').length, bluTot=level.gems.filter(g=>g.t==='u').length;
+  const redGot=level.gems.filter(g=>g.t==='r'&&g.got).length, bluGot=level.gems.filter(g=>g.t==='u'&&g.got).length;
+  const pct=Math.round((redGot+bluGot)/Math.max(1,redTot+bluTot)*100);
+  const rank=pct>=100?'S':pct>=75?'A':pct>=50?'B':'C';
+  for(let i=0;i<50;i++)particles.push({x:fire.x+Math.random()*200-80,y:fire.y,vx:(Math.random()-.5)*260,vy:-Math.random()*320,life:1,max:1,kind:'star',color:['#ffd23f','#ff8c42','#7ee8fa','#8dff6a'][i%4],size:5,rot:Math.random()*6,vr:6});
+  const last=lvlIdx>=LEVELS.length-1;
+  $('clearTitle').textContent=last?'🏆 全數通關！傳說誕生！':'🎉 過關！';
+  $('clearStats').innerHTML=`${level.name}<br>🔴 紅寶石 ${redGot}/${redTot}　🔵 藍寶石 ${bluGot}/${bluTot}<br>💀 死亡 ${deaths} 次　⏱ 本關 ${fmtTime(levelTime)}<br><span style="font-size:30px;color:#ffd23f">評級 ${rank}</span>（收集率 ${pct}%）`;
+  $('nextBtn').textContent=last?'回到主選單':'下一關 ▶';
+  setTimeout(()=>{$('clear').classList.remove('hidden');},450);
+  updateHUD();
+}
+function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return m+':'+String(ss).padStart(2,'0');}
+
+/* ============================================================
+   繪製（程序化卡通美術：角色走路/火焰頭髮/瀑布馬尾動畫）
+============================================================ */
+function roundRectPath(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawBG(){
+  const th=THEMES[lvlIdx%THEMES.length];
+  const g=ctx.createLinearGradient(0,0,0,LH);g.addColorStop(0,th.sky[0]);g.addColorStop(.6,th.sky[1]);g.addColorStop(1,th.sky[2]);
+  ctx.fillStyle=g;ctx.fillRect(0,0,LW,LH);
+  // 遠景神殿柱與藤蔓
+  ctx.fillStyle='rgba(0,0,0,.22)';
+  for(let i=0;i<6;i++){const x=80+i*260;ctx.fillRect(x,60,54,430);ctx.fillRect(x-10,44,74,26);ctx.fillRect(x-10,474,74,22);}
+  ctx.strokeStyle='rgba(140,220,150,.5)';ctx.lineWidth=5;ctx.lineCap='round';
+  for(let i=0;i<6;i++){const x=105+i*260;ctx.beginPath();ctx.moveTo(x,80);ctx.quadraticCurveTo(x+18+Math.sin(timeNow+i)*6,180,x-6,270+((i*37)%70));ctx.stroke();}
+  // 光束
+  ctx.save();ctx.globalAlpha=.10;ctx.fillStyle='#fff';
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(300+i*430,0);ctx.lineTo(430+i*430,0);ctx.lineTo(300+i*430,470);ctx.lineTo(180+i*430,470);ctx.closePath();ctx.fill();}
+  ctx.restore();
+}
+function drawSolids(){
+  const th=THEMES[lvlIdx%THEMES.length];
+  for(const r of solidPx){
+    for(let ty=r.y/T;ty<(r.y+r.h)/T;ty++)for(let tx=r.x/T;tx<(r.x+r.w)/T;tx++){
+      const x=tx*T,y=ty*T;
+      const isTop=!solidSet.has(tx+','+(ty-1))&&!hazardSet.has(tx+','+(ty-1));
+      ctx.fillStyle=isTop?th.stone:th.dark;ctx.fillRect(x,y,T,T);
+      // 磚縫（依格座標固定種子，避免閃爍）
+      ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x,y+16);ctx.lineTo(x+T,y+16);ctx.moveTo(x,y+33);ctx.lineTo(x+T,y+33);
+      ctx.moveTo(x+((ty%2)?12:30),y);ctx.lineTo(x+((ty%2)?12:30),y+(ty%2?16:33));ctx.stroke();
+      if(isTop){ctx.fillStyle=th.top;ctx.fillRect(x,y,T,9);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x,y,T,3);}
+      ctx.strokeStyle='rgba(0,0,0,.35)';ctx.strokeRect(x+1,y+1,T-2,T-2);
+    }
+  }
+}
+function drawPool(list,kind){
+  for(const r of list||[]){
+    const x=r[0]*T,y=r[1]*T,w=r[2]*T,h=r[3]*T;
+    const base=kind==='lava'?'#c73a12':kind==='water'?'#1066b8':'#3d9c1e';
+    const surf=kind==='lava'?'#ff8c42':kind==='water'?'#4fc3ff':'#8dff6a';
+    ctx.fillStyle=base;ctx.fillRect(x,y+8,w,h-8);
+    // 動態波浪表面
+    ctx.fillStyle=surf;ctx.beginPath();ctx.moveTo(x,y+10);
+    for(let i=0;i<=w;i+=12)ctx.lineTo(x+i,y+8+Math.sin(timeNow*4+i*.08+r[0])*3.2);
+    ctx.lineTo(x+w,y+18);ctx.lineTo(x,y+18);ctx.closePath();ctx.fill();
+    if(kind==='lava'){ctx.fillStyle='#ffd23f';for(let i=0;i<4;i++){const bx=x+((i*53+r[0]*29+Math.floor(timeNow*1.4+i)*19)%Math.max(20,w-14))+6;ctx.beginPath();ctx.arc(bx,y+12+((i*7)%20),3.4,0,6.29);ctx.fill();}}
+    if(kind==='acid'){ctx.fillStyle='#dfffd0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('☠',x+w/2,y+h-4);}
+    ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=2;ctx.strokeRect(x,y+8,w,h-8);
+  }
+}
+function drawGem(g){
+  const cx=g.x*T+24,cy=g.y*T+24+Math.sin(timeNow*3+g.x)*3;
+  const sq=Math.abs(Math.cos(timeNow*2.2+g.x*1.3))*.55+.45;
+  ctx.save();ctx.translate(cx,cy);ctx.scale(sq,1);
+  ctx.fillStyle=g.t==='r'?'#ff4757':'#2fb9ff';
+  ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(12,-4);ctx.lineTo(0,17);ctx.lineTo(-12,-4);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(12,-4);ctx.lineTo(0,2);ctx.lineTo(-12,-4);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#0c1016';ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+}
+function drawExit(surf,type){
+  const x=surf[0]*T,y=surf[1]*T;
+  const red=type==='fire';
+  // 出口門框
+  ctx.strokeStyle='#15181d';ctx.lineWidth=4;
+  ctx.fillStyle=red?'#5e1a24':'#173a5e';roundRectPath(x+4,y-84,40,84,8);ctx.fill();ctx.stroke();
+  ctx.fillStyle=red?'#ff6b5e':'#6bd8ff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+  ctx.fillText(red?'🔥':'💧',x+24,y-92);
+  // 內部流光
+  ctx.save();ctx.globalAlpha=.55+.25*Math.sin(timeNow*5+(red?0:2));
+  ctx.fillStyle=red?'#ffb03a':'#7ee8fa';roundRectPath(x+10,y-76,28,72,6);ctx.fill();ctx.restore();
+  ctx.fillStyle='#ffd23f';ctx.fillRect(x+2,y-88,44,6);
+}
+function drawSpring(s){
+  const x=s.x*T,y=s.surf*T;
+  const pressed=(level.springs||[]).some(sp=>sp===s)&&false;
+  ctx.fillStyle='#e63946';roundRectPath(x+4,y-8,40,8,4);ctx.fill();ctx.strokeStyle='#15181d';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.strokeStyle='#cbd5df';ctx.lineWidth=4;ctx.beginPath();
+  ctx.moveTo(x+24,y-8);ctx.lineTo(x+14,y-14);ctx.lineTo(x+34,y-20);ctx.lineTo(x+24,y-26);ctx.stroke();
+  ctx.fillStyle='#ffd23f';roundRectPath(x+8,y-34,32,10,5);ctx.fill();ctx.stroke();
+}
+function drawCharacter(p){
+  const cx=p.x+p.w/2,by=p.y+p.h;
+  const moving=Math.abs(p.vx)>20&&p.onGround;
+  const sw=moving?Math.sin(p.walk)*7:0;
+  const bob=p.onGround?(moving?Math.abs(Math.sin(p.walk))*2:Math.sin(timeNow*2.4+(p.type==='fire'?0:1.5))*1.2):0;
+  ctx.save();ctx.translate(cx,by-bob);ctx.scale(p.face*1.3,1.3);
+  // 影子
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,3,17,5,0,0,6.29);ctx.fill();
+  const air=!p.onGround;
+  // 腿
+  ctx.lineCap='round';
+  if(p.type==='fire'){
+    ctx.strokeStyle='#26324a';ctx.lineWidth=7;
+    ctx.beginPath();ctx.moveTo(-4,-14);ctx.lineTo(-5+(air?-2:sw),air?-4:0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(4,-14);ctx.lineTo(5+(air?3:-sw),air?-6:0);ctx.stroke();
+    ctx.fillStyle='#15181d';ctx.fillRect(-10+(air?-2:sw),-4,11,5);ctx.fillRect(0+(air?3:-sw),-4,11,5);
+    // 身體
+    ctx.fillStyle='#e63946';roundRectPath(-10,-31,20,19,7);ctx.fill();
+    ctx.fillStyle='#9c1f2e';ctx.fillRect(-10,-19,20,5);
+    ctx.fillStyle='#ffd23f';ctx.fillRect(-2.5,-28,5,5);
+    // 手臂
+    ctx.strokeStyle='#f2b183';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(-8,-27);ctx.lineTo(-12-sw*.7,-17);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(8,-27);ctx.lineTo(12+sw*.7,-17);ctx.stroke();
+    // 頭 + 搖曳火焰髮
+    ctx.fillStyle='#f2b183';ctx.beginPath();ctx.arc(0,-37,9.5,0,6.29);ctx.fill();
+    const fl=Math.sin(timeNow*11+p.walk)*1.6;
+    ctx.fillStyle='#ff8c42';
+    ctx.beginPath();ctx.moveTo(-9,-41);ctx.quadraticCurveTo(-7,-52+fl,0,-53-fl);ctx.quadraticCurveTo(2,-47,6,-51+fl);ctx.quadraticCurveTo(9,-45,9,-40);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(-4,-43);ctx.quadraticCurveTo(-1,-50+fl,3,-49);ctx.quadraticCurveTo(4,-44,1,-42);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#15181d';ctx.beginPath();ctx.arc(3.5,-37,1.6,0,6.29);ctx.fill();
+    ctx.strokeStyle='#15181d';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(2,-34,3.4,.3,2.2);ctx.stroke();
+  }else{
+    // 瀑布馬尾（隨方向與步伐擺動）
+    const sway=Math.sin(timeNow*5+p.walk)*2.5;
+    ctx.fillStyle='#2196f3';
+    ctx.beginPath();ctx.moveTo(-6,-44);ctx.quadraticCurveTo(-19,-34+sway*.4,-16,-14+sway);ctx.quadraticCurveTo(-11,-22,-8,-20);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#e8f2fb';ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(-3,-13);ctx.lineTo(-4+(air?-2:sw),air?-3:0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(3,-13);ctx.lineTo(4+(air?3:-sw),air?-5:0);ctx.stroke();
+    ctx.fillStyle='#ff6b9d';ctx.fillRect(-8+(air?-2:sw),-4,10,5);ctx.fillRect(0+(air?3:-sw),-4,10,5);
+    // 連身裙
+    ctx.fillStyle='#1f9fd8';ctx.beginPath();ctx.moveTo(-8,-30);ctx.lineTo(8,-30);ctx.lineTo(12,-13);ctx.lineTo(-12,-13);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#7ee8fa';ctx.fillRect(-8,-21,16,4);
+    ctx.strokeStyle='#ffdbac';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(-7,-27);ctx.lineTo(-11-sw*.7,-18);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(7,-27);ctx.lineTo(11+sw*.7,-18);ctx.stroke();
+    // 頭 + 頭髮
+    ctx.fillStyle='#ffdbac';ctx.beginPath();ctx.arc(0,-37,9.5,0,6.29);ctx.fill();
+    ctx.fillStyle='#2196f3';ctx.beginPath();ctx.arc(0,-39.5,10,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-10,-41,20,4);
+    ctx.fillStyle='#7ee8fa';ctx.beginPath();ctx.arc(6,-44,2.6,0,6.29);ctx.fill();
+    ctx.fillStyle='#15181d';ctx.beginPath();ctx.arc(3.5,-37,1.6,0,6.29);ctx.fill();
+    ctx.strokeStyle='#15181d';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(2,-34,3.4,.3,2.2);ctx.stroke();
+  }
+  ctx.restore();
+  // 單人模式：標記目前控制的角色
+  if(solo&&active===p.type&&state==='playing'){
+    ctx.fillStyle='#ffd23f';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+    const yy=p.y-8+Math.sin(timeNow*6)*3;
+    ctx.beginPath();ctx.moveTo(cx-8,yy-8);ctx.lineTo(cx+8,yy-8);ctx.lineTo(cx,yy+2);ctx.closePath();ctx.fill();
+  }
+}
+function draw(){
+  ctx.setTransform(2,0,0,2,0,0);
+  if(!level){ctx.fillStyle='#16324a';ctx.fillRect(0,0,LW,LH);return;}
+  const sh=shakeT>0?rand(-1,1)*shakeT*16:0;
+  ctx.save();ctx.translate(sh,sh);
+  drawBG();
+  drawSolids();
+  drawPool(level.lava,'lava');drawPool(level.water,'water');drawPool(level.acid,'acid');
+  // 出口
+  drawExit(level.exits.fire,'fire');drawExit(level.exits.water,'water');
+  // 壓力板
+  for(const pl of (level.plates||[])){
+    const pressed=platePressed[pl.x+'_'+pl.surf];
+    ctx.fillStyle=pressed?'#8dff6a':'#c0392b';roundRectPath(pl.x*T+2,pl.surf*T-(pressed?6:11),44,pressed?6:11,4);ctx.fill();
+    ctx.strokeStyle='#15181d';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('壓',pl.x*T+24,pl.surf*T-14);
+  }
+  // 箱子
+  for(const b of boxes){
+    ctx.fillStyle='#a8843f';roundRectPath(b.x,b.y,40,40,5);ctx.fill();
+    ctx.strokeStyle='#15181d';ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+40,b.y+40);ctx.moveTo(b.x+40,b.y);ctx.lineTo(b.x,b.y+40);ctx.stroke();
+  }
+  // 彈簧
+  for(const s of (level.springs||[]))drawSpring(s);
+  // 大門（依開度縮小）
+  for(const d of level.doors){
+    const amt=doorAmt[d.id]||0,x=d.x*T,y=d.y*T,w=d.w*T,h=d.h*T;
+    const visH=h*(1-amt);
+    if(visH>2){
+      ctx.fillStyle='#3d4a5c';ctx.fillRect(x,y+h-visH,w,visH);
+      ctx.fillStyle='#8fa3b8';for(let i=0;i<4;i++)ctx.fillRect(x+5+i*(w/4)-2,y+h-visH+5,5,Math.max(0,visH-10));
+      ctx.strokeStyle='#15181d';ctx.lineWidth=3;ctx.strokeRect(x,y+h-visH,w,visH);
+      ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(x+w/2,y+h-visH+16,6,0,6.29);ctx.fill();ctx.stroke();
+    }
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x-4,y,6,h);ctx.fillRect(x+w-2,y,6,h); // 門框
+  }
+  // 拉桿
+  for(const lv of (level.levers||[])){
+    const on=leverOn[lv.door],bx=lv.x*T+24,by=lv.surf*T;
+    ctx.fillStyle='#26324a';roundRectPath(bx-13,by-9,26,9,4);ctx.fill();ctx.strokeStyle='#15181d';ctx.stroke();
+    ctx.save();ctx.translate(bx,by-7);ctx.rotate(on?.7:-.7);
+    ctx.strokeStyle='#cbd5df';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-26);ctx.stroke();
+    ctx.fillStyle=on?'#8dff6a':'#e63946';ctx.beginPath();ctx.arc(0,-29,7,0,6.29);ctx.fill();ctx.strokeStyle='#15181d';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.restore();
+  }
+  // 鑰匙
+  if(level.key&&!keyGot){
+    const kx=level.key.x*T+24,ky=level.key.y*T+24+Math.sin(timeNow*3)*4;
+    ctx.save();ctx.translate(kx,ky);ctx.rotate(Math.sin(timeNow*2)*.25);
+    ctx.strokeStyle='#ffd23f';ctx.lineWidth=6;ctx.beginPath();ctx.arc(-8,0,8,0,6.29);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(20,0);ctx.moveTo(13,0);ctx.lineTo(13,9);ctx.moveTo(20,0);ctx.lineTo(20,9);ctx.stroke();
+    ctx.restore();
+  }
+  // 寶石
+  for(const g of level.gems)if(!g.got)drawGem(g);
+  // 角色
+  if(state!=='dying'){drawCharacter(water);drawCharacter(fire);}
+  // 粒子
+  for(const p of particles){
+    ctx.save();ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.translate(p.x,p.y);ctx.rotate(p.rot||0);
+    if(p.kind==='star'){ctx.fillStyle=p.color;ctx.beginPath();for(let i=0;i<10;i++){const rr=i%2?p.size*.45:p.size,ang=i*Math.PI/5;ctx[i?'lineTo':'moveTo'](Math.cos(ang)*rr,Math.sin(ang)*rr);}ctx.closePath();ctx.fill();}
+    else if(p.kind==='smoke'){ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(0,0,p.size*(1.6-p.life/p.max*.6),0,6.29);ctx.fill();}
+    else{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(0,0,p.size,0,6.29);ctx.fill();}
+    ctx.restore();
+  }
+  // 浮字
+  ctx.textAlign='center';
+  for(const t of texts){ctx.save();ctx.globalAlpha=clamp(t.life*1.4,0,1);ctx.font='900 '+t.size+'px "Microsoft JhengHei",sans-serif';ctx.strokeStyle='#000';ctx.lineWidth=4;ctx.strokeText(t.txt,t.x,t.y);ctx.fillStyle=t.color;ctx.fillText(t.txt,t.x,t.y);ctx.restore();}
+  ctx.restore();
+}
+function rand(a,b){return a+Math.random()*(b-a);}
+
+/* ---------- HUD ---------- */
+function updateHUD(){
+  if(!level)return;
+  const redTot=level.gems.filter(g=>g.t==='r').length, bluTot=level.gems.filter(g=>g.t==='u').length;
+  const redGot=level.gems.filter(g=>g.t==='r'&&g.got).length, bluGot=level.gems.filter(g=>g.t==='u'&&g.got).length;
+  $('gemInfo').innerHTML=`<span class="r">🔴 ${redGot}/${redTot}</span>　<span class="b">🔵 ${bluGot}/${bluTot}</span>`;
+  $('stats').innerHTML=`💀 死亡 ${deaths}　⏱ ${fmtTime(levelTime)}<br>${solo?('👤 單人模式：控制'+(active==='fire'?'🔥 火姊':'💧 冰妹')):'👥 雙人模式'}`;
+  $('soloBtn').textContent=solo?('👤 單人：'+(active==='fire'?'🔥火':'💧水')):'👤 單人切換：關';
+}
+function renderLevelPick(){
+  const w=$('lvlPick');w.innerHTML='';
+  LEVELS.forEach((L,i)=>{
+    const b=document.createElement('button');
+    b.textContent=cleared.has(i)?'✓'+(i+1):(i+1);
+    if(cleared.has(i))b.className='done';
+    b.title=L.name;
+    b.onclick=()=>startGame(i);
+    w.appendChild(b);
+  });
+}
+/* ---------- 輸入 ---------- */
+addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code) ||
+     (e.code==='Space' && e.target.tagName!=='BUTTON') ||
+     (state==='playing' && e.code==='Tab'))e.preventDefault();
+  if(e.repeat)return;
+  keys[e.code]=true;
+  if(e.code==='Tab'){if(state==='playing'){solo=true; active=active==='fire'?'water':'fire'; updateHUD();}}
+  if(e.code==='KeyR'&&state==='playing')loadLevel(lvlIdx);
+  if(e.code==='Escape'){if(state==='playing')togglePause(true);else if(state==='paused')togglePause(false);}
+  audio();
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+function togglePause(pause){
+  if(pause&&state==='playing'){state='paused';$('pauseStats').innerHTML=`${level.name}<br>💀 死亡 ${deaths} 次　⏱ ${fmtTime(levelTime)}`;$('pause').classList.remove('hidden');}
+  else if(!pause&&state==='paused'){state='playing';$('pause').classList.add('hidden');}
+}
+function toMenu(){state='menu';$('pause').classList.add('hidden');$('clear').classList.add('hidden');$('hud').classList.add('hidden');$('controlsBar').classList.add('hidden');$('menu').classList.remove('hidden');renderLevelPick();}
+$('startBtn').onclick=()=>startGame(0);
+$('nextBtn').onclick=()=>{if(lvlIdx>=LEVELS.length-1)toMenu();else loadLevel(lvlIdx+1);};
+$('clearMenuBtn').onclick=toMenu;
+$('resumeBtn').onclick=()=>togglePause(false);
+$('quitBtn').onclick=toMenu;
+$('pauseBtn').onclick=()=>{if(state==='playing')togglePause(true);else if(state==='paused')togglePause(false);};
+$('restartBtn').onclick=()=>loadLevel(lvlIdx);
+$('muteBtn').onclick=e=>{muted=!muted;e.target.textContent=muted?'🔇':'🔊';if(!muted)audio();};
+$('soloBtn').onclick=()=>{solo=!solo;if(solo&&active==='fire')active='water';else if(solo)active='fire';updateHUD();};
+/* 觸控按鈕：直接操作 keys（水=左側三鍵、火=右側三鍵） */
+document.querySelectorAll('.tbtn').forEach(btn=>{
+  const code=btn.dataset.k;
+  const on=e=>{e.preventDefault();keys[code]=true;audio();};
+  const off=e=>{e.preventDefault();keys[code]=false;};
+  btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off);
+});
+/* ---------- 主迴圈 ---------- */
+loadLevel(0);state='menu'; // 背景先渲染第 1 關置於選單後
+$('hud').classList.add('hidden');$('controlsBar').classList.add('hidden');
+$('menu').classList.remove('hidden');$('clear').classList.add('hidden');$('pause').classList.add('hidden');
+renderLevelPick();
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=(now-last)/1000;last=now;dt=Math.min(dt,.05);
+  if(state==='playing'||state==='dying'||state==='clear')update(dt);
+  else{timeNow+=dt;updateParticles(dt);}
+  draw();
+}
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
