@@ -302,7 +302,11 @@ function renderGameDetail(gameId) {
   if (!selectedGame) return;
 
   const rateClass = selectedGame.rating_level >= 18 ? 'rate-18' : (selectedGame.rating_level >= 12 ? 'rate-12' : 'rate-6');
-  const controlsHTML = renderVisualControls(selectedGame.controls_type);
+  const controlsHTML = selectedGame.game_url && selectedGame.title === '火力全開：特種交鋒'
+    ? `<div class="controls-grid">
+      <div class="control-card"><h4>移動與射擊</h4><p class="control-hint">WASD 移動，Shift 疾跑，空白鍵翻滾。滑鼠瞄準，按住左鍵射擊。</p></div>
+      <div class="control-card"><h4>裝備與暫停</h4><p class="control-hint">R 裝彈，Q 或滾輪切換武器，Esc 暫停。觸控時用左搖桿移動、右搖桿射擊。</p></div>
+    </div>` : renderVisualControls(selectedGame.controls_type);
   const previewChip = selectedGame.game_url ? '' : '<span class="tag-chip preview-chip">🚧 展示頁・尚未開放遊玩</span>';
   const launchText = selectedGame.game_url ? '▶ 開始遊戲' : '👁️ 檢視展示畫面';
   const safeCover = escapeHtml(selectedGame.cover_gradient);

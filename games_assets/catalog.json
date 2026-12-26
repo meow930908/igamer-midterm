@@ -57,20 +57,20 @@
       "category": "射擊遊戲",
       "rating_level": 18,
       "rating_label": "18+ 限制級",
-      "rating_desc": "警告：本遊戲包含擬真槍戰、暴力與血腥特效，未滿 18 歲之未成年人禁止遊玩。",
+      "rating_desc": "本遊戲含槍戰、暴力及爆炸特效，限年滿 18 歲的會員遊玩。",
       "score": 4.7,
-      "players": "單人 / 線上對戰",
-      "tags": "3D射擊,特種部隊,生存競技",
-      "description": "高擬真第一人稱戰術射擊遊戲，深入敵後執行高風險特種作戰任務，考驗極限槍法與戰術掩護。",
+      "players": "單人挑戰",
+      "tags": "射擊,俯視角,生存,波次防守,裝備升級",
+      "description": "守住街道，擊退一波波敵人。每波結束後可用賞金購買武器與護甲，每 5 波挑戰裝甲首領。",
       "controls_type": "SINGLE_WASD",
       "cover_gradient": "linear-gradient(135deg, #c0392b, #2c3e50)",
-      "game_file": "",
+      "game_file": "fire_and_gun.html",
       "provenance": {
         "origin": "first_party",
         "license": "Project Internal",
         "source_url": "",
         "author": "i-Gamer Team",
-        "notes": "僅預覽展示項目"
+        "notes": "組員提供 HTML 與選單向量圖，整合為單檔。"
       }
     },
     {
