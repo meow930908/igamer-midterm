@@ -105,6 +105,12 @@ function resetAllFilters() {
   applyFilters();
 }
 
+function coverImage(game) {
+  const url = window.IGAMER_COVERS?.[game.title];
+  if (typeof url !== 'string') return '';
+  return `<img class="game-art" src="${escapeHtml(url)}" alt="" decoding="async" onerror="this.remove()">`;
+}
+
 function renderGameGrid(games) {
   const grid = document.getElementById('gameGrid');
   if (games.length === 0) {
@@ -131,6 +137,7 @@ function renderGameGrid(games) {
     return `
       <article class="game-card">
         <div class="card-cover" style="background: ${safeCover}">
+          ${coverImage(g)}
           <div class="card-cover-badges">
             ${previewBadge}
             <span class="rating-badge ${rateClass}">${safeRatingLabel}</span>
@@ -323,7 +330,9 @@ function renderGameDetail(gameId) {
     <div class="detail-container">
       <button type="button" class="btn-outline btn-sm" onclick="showHomeView()">← 返回遊戲列表</button>
       <div class="detail-hero">
-        <div class="detail-cover" style="background: ${safeCover}">${safeTitle}</div>
+        <div class="detail-cover" style="background: ${safeCover}">
+          ${coverImage(selectedGame)}<span>${safeTitle}</span>
+        </div>
         <div class="detail-hero-info">
           <div class="detail-badges">
             <span class="rating-badge ${rateClass}">${safeRatingLabel}</span>

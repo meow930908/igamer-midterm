@@ -28,7 +28,7 @@ def test_admin_shell_js_has_zero_innerhtml_sinks():
 def test_sandbox_attribute_and_no_allow_same_origin():
     for folder in (BASE_DIR / 'templates', BASE_DIR / 'static'):
         for path in folder.rglob('*'):
-            if path.is_file():
+            if path.is_file() and path.suffix.lower() != '.webp':
                 text = path.read_text(encoding='utf-8')
                 assert 'allow-same-origin' not in text, f'Forbidden allow-same-origin found in {path}'
 
@@ -141,6 +141,6 @@ def test_no_django_native_sidebar_or_filter_ids_in_project_assets():
     forbidden_re = re.compile(r'(?:id\s*=\s*["\']|#)(?:nav-sidebar|toggle-nav-sidebar|nav-filter)\b')
     for folder in (BASE_DIR / 'templates', BASE_DIR / 'static'):
         for path in folder.rglob('*'):
-            if path.is_file():
+            if path.is_file() and path.suffix.lower() != '.webp':
                 text = path.read_text(encoding='utf-8')
                 assert not forbidden_re.search(text), f'Forbidden Django native sidebar/filter ID found in {path}'

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>遊戲天堂 i-Gamer｜HTML5 免費小遊戲平台</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111b'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="{% static 'style.css' %}?v=20261231b" />
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=20261226covers" />
 </head>
 <body>
   <!-- 頂部全域導覽列 -->
@@ -206,12 +206,28 @@
   {{ games_data|json_script:"games-data" }}
   {{ viewer_data|json_script:"viewer-data" }}
   <script>
+    window.IGAMER_COVERS = {
+      "翻滾小球": "{% static 'covers/rolling_ball.webp' %}",
+      "冰火姊妹：神殿探險": "{% static 'covers/ice_and_fire.webp' %}",
+      "火力全開：特種交鋒": "{% static 'covers/special_ops_crossfire.webp' %}",
+      "賽博滾球 3D": "{% static 'covers/cyber_sphere_3d.webp' %}",
+      "2048": "{% static 'covers/2048.webp' %}",
+      "經典貪食蛇": "{% static 'covers/oss_snake.webp' %}",
+      "經典俄羅斯方塊": "{% static 'covers/oss_tetris.webp' %}",
+      "經典踩地雷": "{% static 'covers/oss_minesweeper.webp' %}",
+      "小行星射擊": "{% static 'covers/oss_asteroids.webp' %}",
+      "星際霓虹戰機": "{% static 'covers/ai_neon_shooter.webp' %}",
+      "暗影特勤：靶場突擊": "{% static 'covers/ai_tactical_range.webp' %}",
+      "賽博記憶矩陣": "{% static 'covers/ai_memory_matrix.webp' %}",
+      "霓虹雙人桌球對決": "{% static 'covers/ai_dual_pong.webp' %}",
+      "星環打磚塊": "{% static 'covers/ai_brick_breaker.webp' %}",
+    };
     window.IGAMER_PAGE = "{{ page }}";
     window.IGAMER_GAME_ID = {{ game_id }};
     window.IGAMER_TRACK_PHASE = "{{ track_phase|default:'live' }}";
   </script>
   <script src="{% static 'tracker.js' %}?v=20261231b"></script>
-  <script src="{% static 'main.js' %}?v=20261226fire"></script>
+  <script src="{% static 'main.js' %}?v=20261226covers"></script>
   <script src="{% static 'feedback.js' %}?v=20261231b"></script>
 </body>
 </html>
